@@ -8,9 +8,8 @@ import io.github.shijianjs.ktjs.dom.element.invoke
 import io.github.shijianjs.kmp.reflect.KmpClass
 import io.github.shijianjs.kmp.reflect.KmpClasses
 import io.github.shijianjs.kmp.reflect.demo.model.Person
-import io.github.shijianjs.kmp.reflect.demo.page.PageBlock
 import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
-import io.github.shijianjs.kmp.reflect.demo.page.lang.english
+import io.github.shijianjs.kmp.reflect.demo.page.lang.PageTexts
 import io.github.shijianjs.kmp.reflect.demo.page.section.OutputList
 import io.github.shijianjs.kmp.reflect.demo.style.RESET
 import web.dom.TagName
@@ -19,9 +18,9 @@ import web.dom.TagName
  * `<kmp-invocation>`: constructs a `Person` and calls its members through the metadata, once.
  *
  * The values are fixed by the time the section is built; only their labels depend on the language, so
- * [applyTranslation] rewrites the lines instead of repeating the reflective calls.
+ * [applyCopy] rewrites the lines instead of repeating the reflective calls.
  */
-internal class InvocationSection : CustomElementAdapter(), PageBlock {
+internal class InvocationSection : CustomElementAdapter() {
 
     private val list = OutputList()
 
@@ -48,10 +47,10 @@ internal class InvocationSection : CustomElementAdapter(), PageBlock {
             // `age` is read back through its getter: the call above went through `birthday`.
             ageAfterBirthday = "${personClass.property("age")?.get(person)} (birthday -> $birthday)"
         }
-        applyTranslation(english)
+        PageTexts.translations.bind(this) { applyCopy(it) }
     }
 
-    override fun applyTranslation(translation: Translation) {
+    private fun applyCopy(translation: Translation) {
         list.setLines(
             listOfNotNull(
                 constructed?.let { value -> "${translation.constructed}: $value" } ?: translation.detailEmpty,

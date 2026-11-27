@@ -6,15 +6,14 @@ import io.github.shijianjs.ktjs.dom.webcomponent.attachStyledShadow
 import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementReferenceAdapter
 import io.github.shijianjs.ktjs.dom.element.invoke
 import io.github.shijianjs.kmp.reflect.KmpClasses
-import io.github.shijianjs.kmp.reflect.demo.page.PageBlock
 import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
-import io.github.shijianjs.kmp.reflect.demo.page.lang.english
+import io.github.shijianjs.kmp.reflect.demo.page.lang.PageTexts
 import io.github.shijianjs.kmp.reflect.demo.page.section.OutputList
 import io.github.shijianjs.kmp.reflect.demo.style.RESET
 import web.dom.TagName
 
 /** `<kmp-nested>`: nested classes that were themselves reflected, listed under their outer class. */
-internal class NestedSection : CustomElementAdapter(), PageBlock {
+internal class NestedSection : CustomElementAdapter() {
 
     private val list = OutputList()
 
@@ -26,10 +25,10 @@ internal class NestedSection : CustomElementAdapter(), PageBlock {
 
         val library = KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.model.Library")
         lines = library?.nestedClasses.orEmpty().map { nested -> "${library?.simpleName} -> ${nested.qualifiedName}" }
-        applyTranslation(english)
+        PageTexts.translations.bind(this) { applyCopy(it) }
     }
 
-    override fun applyTranslation(translation: Translation) {
+    private fun applyCopy(translation: Translation) {
         list.setLines(lines.ifEmpty { listOf(translation.detailEmpty) })
     }
 

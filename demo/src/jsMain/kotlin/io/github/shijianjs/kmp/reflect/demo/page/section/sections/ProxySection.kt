@@ -7,9 +7,8 @@ import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementReferenceAdapter
 import io.github.shijianjs.ktjs.dom.element.invoke
 import io.github.shijianjs.kmp.reflect.KmpClasses
 import io.github.shijianjs.kmp.reflect.demo.model.Greeter
-import io.github.shijianjs.kmp.reflect.demo.page.PageBlock
 import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
-import io.github.shijianjs.kmp.reflect.demo.page.lang.english
+import io.github.shijianjs.kmp.reflect.demo.page.lang.PageTexts
 import io.github.shijianjs.kmp.reflect.demo.page.section.OutputList
 import io.github.shijianjs.kmp.reflect.demo.style.RESET
 import io.github.shijianjs.kmp.reflect.proxy.KmpInvocationHandler
@@ -22,7 +21,7 @@ import web.dom.TagName
  * handler rather than the interface. The answer is one line of the shared output list, so this
  * section needs no rules of its own.
  */
-internal class ProxySection : CustomElementAdapter(), PageBlock {
+internal class ProxySection : CustomElementAdapter() {
 
     private val list = OutputList()
 
@@ -44,10 +43,10 @@ internal class ProxySection : CustomElementAdapter(), PageBlock {
             val greeter = greeterClass.newProxy(handler) as Greeter
             greeter.greet("world")
         }
-        applyTranslation(english)
+        PageTexts.translations.bind(this) { applyCopy(it) }
     }
 
-    override fun applyTranslation(translation: Translation) {
+    private fun applyCopy(translation: Translation) {
         list.setLines(listOf(proxyAnswer?.let { answer -> "${translation.proxyResult}: $answer" } ?: translation.detailEmpty))
     }
 

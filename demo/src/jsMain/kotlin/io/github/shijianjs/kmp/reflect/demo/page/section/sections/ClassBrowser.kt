@@ -9,9 +9,8 @@ import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementAdapter
 import io.github.shijianjs.ktjs.dom.webcomponent.attachStyledShadow
 import io.github.shijianjs.ktjs.dom.element.invoke
 import io.github.shijianjs.kmp.reflect.KmpClasses
-import io.github.shijianjs.kmp.reflect.demo.page.PageBlock
 import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
-import io.github.shijianjs.kmp.reflect.demo.page.lang.english
+import io.github.shijianjs.kmp.reflect.demo.page.lang.PageTexts
 import io.github.shijianjs.kmp.reflect.demo.style.CODE_CLASS
 import io.github.shijianjs.kmp.reflect.demo.style.DETAIL_HINT_CLASS
 import io.github.shijianjs.kmp.reflect.demo.style.HINT_CLASS
@@ -61,7 +60,7 @@ private val SELECTED_CLASS: ClassName = ClassName("is-selected")
  * header and re-draws the detail. Rules live in this element's own sheet, adopted by its shadow root,
  * so they cannot reach any other component.
  */
-internal class ClassBrowser : CustomElementAdapter(), PageBlock {
+internal class ClassBrowser : CustomElementAdapter() {
 
     private val headRow: HTMLTableRowElement = HtmlTagName.tr.createElement()
 
@@ -87,7 +86,7 @@ internal class ClassBrowser : CustomElementAdapter(), PageBlock {
         appendChild(detailBody)
     }
 
-    private var translation: Translation = english
+    private var translation: Translation = PageTexts.translations.current
 
     private var selected: String? = null
 
@@ -111,11 +110,11 @@ internal class ClassBrowser : CustomElementAdapter(), PageBlock {
 
         shadow.appendChild(table)
         shadow.appendChild(detailPanel)
-        applyTranslation(english)
+        PageTexts.translations.bind(this) { applyCopy(it) }
     }
 
     /** Heading, hint, column labels and the language-dependent cell text. */
-    override fun applyTranslation(translation: Translation) {
+    private fun applyCopy(translation: Translation) {
         this.translation = translation
         headRow.replaceChildren(
             headerCell(translation.columnName),

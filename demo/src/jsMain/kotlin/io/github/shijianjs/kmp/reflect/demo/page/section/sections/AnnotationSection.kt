@@ -6,9 +6,8 @@ import io.github.shijianjs.ktjs.dom.webcomponent.attachStyledShadow
 import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementReferenceAdapter
 import io.github.shijianjs.ktjs.dom.element.invoke
 import io.github.shijianjs.kmp.reflect.KmpClasses
-import io.github.shijianjs.kmp.reflect.demo.page.PageBlock
 import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
-import io.github.shijianjs.kmp.reflect.demo.page.lang.english
+import io.github.shijianjs.kmp.reflect.demo.page.lang.PageTexts
 import io.github.shijianjs.kmp.reflect.demo.page.section.OutputList
 import io.github.shijianjs.kmp.reflect.demo.style.RESET
 import web.dom.TagName
@@ -19,7 +18,7 @@ import web.dom.TagName
  * Matching happens by qualified name, so this section also demonstrates that annotation scanning
  * needs no runtime reflection at all.
  */
-internal class AnnotationSection : CustomElementAdapter(), PageBlock {
+internal class AnnotationSection : CustomElementAdapter() {
 
     private val list = OutputList()
 
@@ -37,10 +36,10 @@ internal class AnnotationSection : CustomElementAdapter(), PageBlock {
                 .orEmpty()
             "${kmpClass.simpleName}: $arguments"
         }
-        applyTranslation(english)
+        PageTexts.translations.bind(this) { applyCopy(it) }
     }
 
-    override fun applyTranslation(translation: Translation) {
+    private fun applyCopy(translation: Translation) {
         list.setLines(lines.ifEmpty { listOf(translation.noAnnotation) })
     }
 

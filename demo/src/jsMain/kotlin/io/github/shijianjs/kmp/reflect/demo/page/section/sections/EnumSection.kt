@@ -7,15 +7,14 @@ import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementReferenceAdapter
 import io.github.shijianjs.ktjs.dom.element.invoke
 import io.github.shijianjs.kmp.reflect.KmpClasses
 import io.github.shijianjs.kmp.reflect.demo.model.Shape
-import io.github.shijianjs.kmp.reflect.demo.page.PageBlock
 import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
-import io.github.shijianjs.kmp.reflect.demo.page.lang.english
+import io.github.shijianjs.kmp.reflect.demo.page.lang.PageTexts
 import io.github.shijianjs.kmp.reflect.demo.page.section.OutputList
 import io.github.shijianjs.kmp.reflect.demo.style.RESET
 import web.dom.TagName
 
 /** `<kmp-enums>`: each enum entry, its ordinal and the real instance behind it. */
-internal class EnumSection : CustomElementAdapter(), PageBlock {
+internal class EnumSection : CustomElementAdapter() {
 
     private val list = OutputList()
 
@@ -30,10 +29,10 @@ internal class EnumSection : CustomElementAdapter(), PageBlock {
             val sides = (entry.instance as? Shape)?.sides
             "${entry.name} (${entry.ordinal}) = $sides sides"
         }
-        applyTranslation(english)
+        PageTexts.translations.bind(this) { applyCopy(it) }
     }
 
-    override fun applyTranslation(translation: Translation) {
+    private fun applyCopy(translation: Translation) {
         list.setLines(lines.ifEmpty { listOf(translation.detailEmpty) })
     }
 

@@ -6,9 +6,8 @@ import io.github.shijianjs.ktjs.dom.element.createElement
 import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementAdapter
 import io.github.shijianjs.ktjs.dom.webcomponent.attachStyledShadow
 import io.github.shijianjs.ktjs.dom.element.invoke
-import io.github.shijianjs.kmp.reflect.demo.page.PageBlock
 import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
-import io.github.shijianjs.kmp.reflect.demo.page.lang.english
+import io.github.shijianjs.kmp.reflect.demo.page.lang.PageTexts
 import io.github.shijianjs.kmp.reflect.demo.page.section.OutputList
 import io.github.shijianjs.kmp.reflect.demo.style.CODE_CLASS
 import io.github.shijianjs.kmp.reflect.demo.style.OUTPUT_ITEM_CLASS
@@ -37,11 +36,11 @@ import web.html.HtmlTagName
  * `<kmp-resources>`: the resources the processor read from `demo/data` at compile time.
  *
  * Everything about a resource — path, MIME type, byte count — comes from the metadata; the language
- * only supplies the word for "bytes", so [applyTranslation] rewrites the label of nodes that keep their
+ * only supplies the word for "bytes", so [applyCopy] rewrites the label of nodes that keep their
  * images and previews.
  */
 @OptIn(ExperimentalEncodingApi::class)
-internal class ResourcesSection : CustomElementAdapter(), PageBlock {
+internal class ResourcesSection : CustomElementAdapter() {
 
     private val list = OutputList()
 
@@ -53,10 +52,10 @@ internal class ResourcesSection : CustomElementAdapter(), PageBlock {
 
         entries = KmpResources.all().sortedBy { resource -> resource.path }.map(::entryOf)
         entries.forEach { entry -> list.element.appendChild(entry.item) }
-        applyTranslation(english)
+        PageTexts.translations.bind(this) { applyCopy(it) }
     }
 
-    override fun applyTranslation(translation: Translation) {
+    private fun applyCopy(translation: Translation) {
         entries.forEach { entry ->
             entry.label.textContent =
                 "${entry.resource.path} — ${entry.resource.mimeType}, ${entry.resource.size} ${translation.resourceBytes}"

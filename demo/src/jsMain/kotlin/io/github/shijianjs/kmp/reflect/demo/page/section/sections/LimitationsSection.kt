@@ -5,25 +5,24 @@ import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementAdapter
 import io.github.shijianjs.ktjs.dom.webcomponent.attachStyledShadow
 import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementReferenceAdapter
 import io.github.shijianjs.ktjs.dom.element.invoke
-import io.github.shijianjs.kmp.reflect.demo.page.PageBlock
 import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
-import io.github.shijianjs.kmp.reflect.demo.page.lang.english
+import io.github.shijianjs.kmp.reflect.demo.page.lang.PageTexts
 import io.github.shijianjs.kmp.reflect.demo.page.section.OutputList
 import io.github.shijianjs.kmp.reflect.demo.style.RESET
 import web.dom.TagName
 
 /** `<kmp-limitations>`: what the page itself demonstrates as a limit, one line per limitation. */
-internal class LimitationsSection : CustomElementAdapter(), PageBlock {
+internal class LimitationsSection : CustomElementAdapter() {
 
     private val list = OutputList()
 
     init {
         val shadow = attachStyledShadow(RESET, OutputList.SHEET)
         shadow.appendChild(list.element)
-        applyTranslation(english)
+        PageTexts.translations.bind(this) { applyCopy(it) }
     }
 
-    override fun applyTranslation(translation: Translation) {
+    private fun applyCopy(translation: Translation) {
         list.setLines(translation.limitations)
     }
 

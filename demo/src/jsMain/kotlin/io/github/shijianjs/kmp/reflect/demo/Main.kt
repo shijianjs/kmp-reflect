@@ -1,9 +1,9 @@
 package io.github.shijianjs.kmp.reflect.demo
 
-import io.github.shijianjs.ktjs.demo.i18n.LanguageState
 import io.github.shijianjs.ktjs.demo.layout.DemoLayout
 import io.github.shijianjs.ktjs.demo.layout.LayoutConfig
 import io.github.shijianjs.ktjs.demo.style.Theme
+import io.github.shijianjs.ktjs.dom.i18n.LanguageState
 import io.github.shijianjs.kmp.reflect.KmpReflection
 import io.github.shijianjs.kmp.reflect.demo.page.section.sections.AnnotationSection
 import io.github.shijianjs.kmp.reflect.demo.page.section.sections.ClassBrowser
@@ -16,13 +16,6 @@ import io.github.shijianjs.kmp.reflect.demo.page.section.sections.ResourcesSecti
 import web.dom.ElementId
 import web.dom.document
 import io.github.shijianjs.ktjs.dom.element.invoke
-
-/** Where this demo is published, next to its documentation and its API reference. */
-private const val DOCS_URL: String = "https://shijianjs.github.io/kmp-reflect/"
-
-private const val API_URL: String = "https://shijianjs.github.io/kmp-reflect/api/"
-
-private const val SOURCE_URL: String = "https://github.com/shijianjs/kmp-reflect"
 
 /**
  * Entry point: register the generated metadata, let each section's companion register its tag, then
@@ -56,14 +49,14 @@ public fun main() {
     val layout = document.getElementById(ElementId("demo")) as? DemoLayout ?: return
     layout.mount(
         LayoutConfig(
-            menu = siteMenu(),
+            menu = SiteMenu.menu,
             language = language,
             theme = theme,
-            texts = siteTexts,
-            siteVersion = "Kotlin 2.4.21",
-            docsUrl = DOCS_URL,
-            apiUrl = API_URL,
-            sourceUrl = SOURCE_URL,
+            texts = SiteTexts.translations,
+            siteVersion = SiteMenu.VERSION,
+            docsUrl = SiteMenu.DOCS_URL,
+            apiUrl = SiteMenu.API_URL,
+            sourceUrl = SiteMenu.SOURCE_URL,
             logoSrc = "img/kmp-reflect-logo.png",
         ),
     )
