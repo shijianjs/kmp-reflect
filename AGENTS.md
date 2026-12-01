@@ -126,6 +126,13 @@ $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright/"
   `./types` 会被当成 URL 相对当前 slug 拼成 `guide/limitations/proxy/types`，构建直接失败。
 - 中英两份成对改：`docs/src/jsMain/resources/docs/**` 与
   `docs/src/jsMain/resources/i18n/zh-Hans/docusaurus-plugin-content-docs/current/**` 一一对应。
+- **新增 category 时 label 不会自动翻译**：`label` 是 Kotlin 里写死的英文串，Markdown 的翻译管不到它，
+  于是中文站的侧边栏和 `generatedIndex` 目录页标题都原样显示英文。翻译键在
+  `docs/src/jsMain/resources/i18n/zh-Hans/docusaurus-plugin-content-docs/current.json`，格式是
+  `"sidebar.<sidebarId>.category.<label 原文>"`（**没有** `.label` 后缀，值是 `{message, description}`），
+  例如 `"sidebar.guide.category.Limitations": { "message": "限制" }`；`<sidebarId>` 就是 `sidebars()` 里的
+  字段名（这里是 `guide`）。不确定 key 时，在组装好的站点目录 `build/js/docusaurus/docs` 下跑
+  `npx --no-install docusaurus write-translations --locale zh-Hans`，它会生成该文件。
 
 ## 技术决策（别推翻）
 
