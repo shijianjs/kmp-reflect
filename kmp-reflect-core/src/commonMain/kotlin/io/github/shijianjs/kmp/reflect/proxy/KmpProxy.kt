@@ -22,6 +22,29 @@ public fun interface KmpInvocationHandler {
      * @return the value the proxy's member should return; `Unit` for a `Unit`-returning member.
      */
     public fun invoke(proxy: Any?, function: KmpFunction, args: List<Any?>): Any?
+
+    /**
+     * Answers one `suspend` call.
+     *
+     * A `suspend` member cannot be forwarded to [invoke]: that function returns before the call has
+     * finished, and blocking a coroutine on it would hide the mistake. Override this when the
+     * interface declares `suspend` members, so the call suspends for real:
+     *
+     * ```kotlin
+     * object : KmpInvocationHandler {
+     *     override fun invoke(proxy: Any?, function: KmpFunction, args: List<Any?>) = error("sync members are unused here")
+     *     override suspend fun invokeSuspend(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? = …
+     * }
+     * ```
+     *
+     * @throws KmpReflectException the default implementation, so a handler written for synchronous
+     * members fails loudly instead of occupying the caller's thread.
+     */
+    public suspend fun invokeSuspend(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? =
+        throw KmpReflectException(
+            "Suspend function '${function.name}' reached a handler that only implements invoke(...); " +
+                "override invokeSuspend(...) to answer suspend members.",
+        )
 }
 
 /**

@@ -1,12 +1,14 @@
 package io.github.shijianjs.kmp.reflect.demo
 
 import io.github.shijianjs.kmp.reflect.KmpClasses
+import io.github.shijianjs.kmp.reflect.KmpFunction
 import io.github.shijianjs.kmp.reflect.KmpKind
 import io.github.shijianjs.kmp.reflect.KmpModifier
 import io.github.shijianjs.kmp.reflect.KmpReflectException
 import io.github.shijianjs.kmp.reflect.KmpReflectable
 import io.github.shijianjs.kmp.reflect.KmpReflection
 import io.github.shijianjs.kmp.reflect.KmpVisibility
+import io.github.shijianjs.kmp.reflect.demo.model.AsyncGreeter
 import io.github.shijianjs.kmp.reflect.demo.model.Box
 import io.github.shijianjs.kmp.reflect.demo.model.Calculator
 import io.github.shijianjs.kmp.reflect.demo.model.Formatter
@@ -22,6 +24,7 @@ import io.github.shijianjs.kmp.reflect.demo.model.Shape
 import io.github.shijianjs.kmp.reflect.demo.model.Speaker
 import io.github.shijianjs.kmp.reflect.demo.model.Specimen
 import io.github.shijianjs.kmp.reflect.demo.model.Toolbox
+import io.github.shijianjs.kmp.reflect.proxy.KmpInvocationHandler
 import io.github.shijianjs.kmp.reflect.resource.KmpResources
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -53,9 +56,10 @@ class ReflectionTest {
 
     @Test
     fun `module registers every reflected class`() {
-        // Person, its companion, Greeter, Shape, Toolbox, Calculator, Machine, Library, Library.Shelf,
-        // Scoped, Box, OuterWork, OuterWork.Inner, Meters, Speaker, Formatter and Specimen
-        assertEquals(17, KmpClasses.size)
+        // Person, its companion, Greeter, AsyncGreeter, DemoApi, Shape, Toolbox, Calculator, Machine,
+        // Library, Library.Shelf, Scoped, Box, OuterWork, OuterWork.Inner, Meters, Speaker, Formatter
+        // and Specimen
+        assertEquals(19, KmpClasses.size)
         assertNotNull(KmpClasses.byNameOrNull("$model.Person"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Person.Companion"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Library.Shelf"))
@@ -114,6 +118,36 @@ class ReflectionTest {
         } as Greeter
         assertEquals("proxied: world", greeter.greet("world"))
         assertEquals("greet/world", seen)
+    }
+
+    @Test
+    fun `proxy forwards suspend members through the suspend entry point`() {
+        val async = KmpClasses.of(AsyncGreeter::class)
+        assertTrue(async.isProxyable)
+        assertTrue(assertNotNull(async.function("greet", 1)).isSuspend)
+
+        var syncCalls = 0
+        val proxy = async.newProxy(
+            object : KmpInvocationHandler {
+                override fun invoke(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? {
+                    syncCalls++
+                    return syncCalls
+                }
+
+                override suspend fun invokeSuspend(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? {
+                    assertEquals("greet", function.name)
+                    return "hello, ${args.single()}"
+                }
+            },
+        ) as AsyncGreeter
+
+        // The suspend member suspends through the proxy exactly as it would without one.
+        assertEquals("hello, world", runSuspend { proxy.greet("world") })
+        assertEquals(1, proxy.greetingCount())
+
+        // A handler written for synchronous members refuses instead of blocking the coroutine.
+        val refusing = async.newProxy { _, _, _ -> null } as AsyncGreeter
+        assertFailsWith<KmpReflectException> { runSuspend { refusing.greet("world") } }
     }
 
     @Test

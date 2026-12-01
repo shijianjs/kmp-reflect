@@ -17,7 +17,7 @@ A proxy is generated when **all** of these hold:
 - it has at least one abstract function;
 - it declares **no** properties at all — not even concrete ones;
 - every abstract member is declared on the interface itself, not inherited from an unreflected supertype;
-- no member is `suspend` and no member mentions a type parameter.
+- no member mentions a type parameter.
 
 When a condition fails, no proxy class is written, `KmpClass.isProxyable` is `false`, `newProxy` throws
 `KmpReflectException`, and the processor prints a warning naming the reason.
@@ -63,6 +63,37 @@ The handler receives:
 Its return value is cast to the declared return type; a `Unit` function ignores it. A wrong type,
 or a handler that returns `null` for a non-null return type, fails at the call site — the proxy does
 not hide it.
+
+## Suspend members
+
+A `suspend` member keeps its modifier in the generated override and is forwarded to
+`KmpInvocationHandler.invokeSuspend`, so the call suspends at the same point it would without a proxy.
+That is what lets an interface describe a remote API, Feign-style:
+
+```kotlin
+@KmpReflect
+interface Api {
+    suspend fun user(id: Int): String
+}
+
+val api = KmpProxy.create<Api>(
+    object : KmpInvocationHandler {
+        override fun invoke(proxy: Any?, function: KmpFunction, args: List<Any?>) =
+            error("this interface has no synchronous members")
+
+        override suspend fun invokeSuspend(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? =
+            http.get("https://example.test/users/${args.single()}").bodyAsText()
+    },
+)
+```
+
+The default `invokeSuspend` throws instead of calling `invoke`: a synchronous handler cannot suspend,
+and blocking the caller's coroutine on it would hide the mistake. SAM conversion for `fun interface`
+still works for interfaces without `suspend` members, because the second method has a body.
+
+A generated override cannot repeat default values (Kotlin forbids it), so a trailing default is
+resolved by the call site against the interface declaration — the handler always receives every
+argument.
 
 ## What a proxy is not
 

@@ -16,7 +16,7 @@ JVM 的 `Proxy.newProxyInstance` 在别的目标上不存在。这里的做法�
 - 至少有 1 个抽象函数；
 - **完全没有**属性，连具体属性也不行；
 - 所有抽象成员都声明在该接口自身，不是从父类型继承来的；
-- 没有 `suspend` 成员，也没有涉及类型参数的成员。
+- 没有涉及类型参数的成员。
 
 任一条件不满足就不会生成代理类、`KmpClass.isProxyable` 为 `false`、`newProxy` 抛出
 `KmpReflectException`，同时处理器会打印一条说明原因的警告。
@@ -60,6 +60,35 @@ handler 收到的参数：
 
 返回值会被转成声明返回类型；`Unit` 函数忽略返回值。类型不对，或非空返回类型给了 `null`，会在调用处
 失败 —— 代理不替你吞掉这类错误。
+
+## `suspend` 成员
+
+`suspend` 成员在生成的 override 里保留修饰符，调用转给 `KmpInvocationHandler.invokeSuspend`，所以挂起点和
+没有代理时完全一致。Feign 风格「接口即远程 API」的写法就是靠这一条：
+
+```kotlin
+@KmpReflect
+interface Api {
+    suspend fun user(id: Int): String
+}
+
+val api = KmpProxy.create<Api>(
+    object : KmpInvocationHandler {
+        override fun invoke(proxy: Any?, function: KmpFunction, args: List<Any?>) =
+            error("这个接口没有同步成员")
+
+        override suspend fun invokeSuspend(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? =
+            http.get("https://example.test/users/${args.single()}").bodyAsText()
+    },
+)
+```
+
+`invokeSuspend` 的默认实现直接抛错，而不是去调 `invoke`：同步 handler 挂不起来，把调用方的协程阻塞在
+那里只会掩盖问题。没有 `suspend` 成员的接口仍然可以用 `fun interface` 的 lambda 写法 —— 第二个方法带
+方法体，不影响 SAM 转换。
+
+生成的 override 不能重复声明默认值（Kotlin 不允许覆盖时再给默认值），所以接口上的尾部默认值由调用点按
+接口声明解析，handler 收到的永远是补齐后的全部实参。
 
 ## 它不是
 

@@ -28,6 +28,8 @@ dependencies {
     implementation(libs.symbol.processing.api)
     implementation(libs.kotlinpoet)
     implementation(libs.kotlinpoet.ksp)
+    // Build-time only: the MIME database is read while generating resources, never at runtime.
+    implementation(libs.tika.core)
 
     testImplementation(kotlin("test"))
 }

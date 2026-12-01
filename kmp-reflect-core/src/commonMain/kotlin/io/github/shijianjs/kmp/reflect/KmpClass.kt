@@ -201,6 +201,9 @@ public class KmpClass(
     /**
      * Creates a dynamic proxy for this interface.
      *
+     * `suspend` members are forwarded to [KmpInvocationHandler.invokeSuspend], so the call suspends
+     * at the same point it would without the proxy.
+     *
      * @throws KmpReflectException when no proxy class was generated, which happens for anything that
      * is not an interface, or for an interface whose members are all unsupported.
      */
@@ -208,7 +211,7 @@ public class KmpClass(
         val factory = proxyFactory
             ?: throw KmpReflectException(
                 "No proxy class was generated for '$qualifiedName'. Proxies are only generated for " +
-                    "@KmpReflect interfaces with at least one plain member function.",
+                    "@KmpReflect interfaces with at least one member function.",
             )
         return factory(handler)
     }

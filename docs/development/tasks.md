@@ -21,8 +21,8 @@
 
 | 状态 | 数量 |
 |---|---:|
-| 总计 | 10 |
-| 已完成 | 9 |
+| 总计 | 13 |
+| 已完成 | 12 |
 | 明确不做 | 1 |
 | 待完成 | 0 |
 
@@ -353,7 +353,7 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
 `[style]` 只有 `BODY`、页面 shadow 2 份、两个 `<vaadin-button>` background `rgb(37, 99, 235)`、状态行
 `Clicks: 0`），切语言后就地变成「1. 被封装出来的元素 / 点击次数: 0 / EN」，无 console error、无失败请求。
 
-### S. v0.2 审查修正（10，2026-11-22 追加）
+### S. v0.2 审查修正（13，2026-11-22 追加）
 
 来源：2026-11-22 对项目代码的一轮审查（另一 AI 的评价 + 逐条核对源码）。核对结论：确认真问题 6 项，
 已覆盖 1 项（`KmpTypeRef` 早已保留 `arguments` / `variance` / star / type parameter，运行时只用于
@@ -401,6 +401,20 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
   `null` 时直接 `return emptyList()`，而是和 `reachesSupertype` 一起按「先 `kclass` / `runtimeKClass` 身份、
   再名字」比较；新增 `KmpTypeRef.matchesAny` 承接只有名字的字符串重载。此前这两者在 Kotlin/JS 与
   Kotlin/Wasm 上恒为空，而生成物里注解类型与父类型本来就带 `runtime = X::class`，能力早就在，只是没被用上。
+- 102 **MIME 换成 Tika**：`kmp-reflect-ksp` 的三十几条手写扩展名表换成 `org.apache.tika:tika-core`
+  （依赖只进处理器，不进运行库），按文件名走 `Detector` 判定（`forName(extension)` 对裸扩展名返回
+  octet-stream，不能用）；`kt` / `jsonl` / `toml` / `mjs` / `md` / `wasm` 这类 Tika 叫法不同或没有的
+  扩展名由覆盖表先行。新增 `MimeTypesTest` 钉住 docx / odt / avif 这些原先表里没有的格式。
+- 103 **代理支持 `suspend` 成员**：`KmpInvocationHandler` 新增 `suspend invokeSuspend`（默认实现抛
+  `KmpReflectException`，不把同步 handler 阻塞在协程里），处理器不再把 `suspend` 当作不可代理的理由，
+  `ProxyWriter` 生成的 override 保留 `suspend` 并转给 `invokeSuspend`。demo 新增 `AsyncGreeter` 用例，四个
+  后端都跑「挂起成员 + 同步成员 + 默认实现拒绝」三条断言。
+- 104 **Feign 风格客户端示例**：`demo/src/commonMain/.../rest/` 里放 `@GET`/`@POST`/`@Path`/`@Query`/
+  `@Header`/`@Body` 注解、`DemoApi` 接口、`RequestSpec`（元数据 → 请求，纯函数）与 `FeignClient`
+  （`KmpInvocationHandler` + Ktor `HttpClient`）；`commonTest` 用 MockEngine 在四个后端断言 URL / 方法 /
+  body / header 与尾随默认值；`src/serverTest` 起真 Ktor CIO server 跑端到端（`port = 0` +
+  `resolvedConnectors`），该目录同时编进 `jvmTest`、`wasmJsTest` 与宿主 native 测试 —— Ktor 的 server
+  engine 覆盖 JVM、native 与 Wasm/Node，只有浏览器没有。Ktor 3.6.2 在四个后端均编译并跑通，未出现平台问题。
 
 验证（92/93）：`:demo:reflectionTest` 23 项全绿（新增 protected/private 缺席、internal 可见性、
 vararg、泛型类只描述、`value class`、`inner`、接口默认实现、注解四类参数、中间默认不可省共 10 项）；
@@ -430,6 +444,20 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
 `KClass` 命中（元数据里故意写成对不上的 `com.example.Marked`，只有身份能连上）与 `implementing` 同时按
 父类型身份（`CharSequence`）和自身身份（`StringBuilder`）命中；demo 把原先只能按名字的断言改成两版必须
 一致，并补 `implementing(KmpReflectable::class)` 只返回 `Toolbox`。
+
+验证（102）：`:kmp-reflect-ksp:test` 4 条用例全绿（`logo.png` → `image/png`、`report.docx` → 对应
+OpenXML 类型、`Main.kt` → `text/x-kotlin`、未知扩展名与无扩展名回落 octet-stream）。demo 的资源断言
+（`config.json`、`icons/star.svg`）在四个后端仍然通过，说明生成物里的 MIME 字面量没变。
+
+验证（103/104）：`:demo:reflectionTest`（34 项：`ReflectionTest` 27 + `FeignClientTest` 6 +
+`DemoServerTest` 1）、`:demo:jsBrowserTest`、`:demo:wasmJsNodeTest`、`:demo:mingwX64Test` 全绿。端到端用真
+Ktor CIO server（`port = 0`，端口取自 `resolvedConnectors`）跑 `GET /health`、`GET /users/{id}?verbose=`、
+`POST /users`（JSON body + `X-Trace` 头），三条断言在 JVM、Wasm(Node) 与 mingwX64 上都通过；浏览器里没有
+server engine，所以 JS 目标不含这份测试。过程中踩到两点：`start(wait = false)` 在 Wasm 上抛
+「Blocking start() is not available」，`stop()` 又走 `runBlocking`（JS/Wasm 没有），必须改用
+`startSuspend` / `stopSuspend`。MockEngine 侧断言 URL 拼装、方法、`Content-Type`、头与「尾随默认值由
+调用点补齐」。新增 Wasm 依赖后 `kotlinWasmUpgradePackageLock` 刷新了 `kotlin-js-store/wasm/package-lock.json`，
+`kotlinUpgradePackageLock` 刷新了 JS 侧那份。
 
 ## 明确不做
 

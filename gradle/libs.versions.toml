@@ -44,6 +44,17 @@ ktjs-docusaurus-gradle-plugin = "3.10.2-kt.1"
 docusaurus = "3.10.2"
 webpack = "5.108.1"
 
+# Build-time MIME database of the processor. Tika 3.x is the last line that runs on Java 11, which
+# is what `kmp-reflect-ksp` compiles for; Tika 4 needs 17.
+tika = "3.4.0"
+
+# The demo's Feign-style example. 3.6 covers JVM, JS, Wasm and mingwX64 for the client core and the
+# mock engine, so one version serves every target this repository builds.
+ktor = "3.6.2"
+
+# Declared explicitly because the tests need `runTest`; Ktor already requires this same version.
+coroutines = "1.11.0"
+
 [libraries]
 # The public surface exposes kotlin-browser types, so modules declare it as `api`.
 kotlin-browser = { module = "org.jetbrains.kotlin-wrappers:kotlin-browser", version.ref = "kotlin-wrappers" }
@@ -64,6 +75,22 @@ ktjs-docusaurus-kit-js = { module = "io.github.shijianjs:ktjs-docusaurus-kit-js"
 symbol-processing-api = { module = "com.google.devtools.ksp:symbol-processing-api", version.ref = "ksp" }
 kotlinpoet = { module = "com.squareup:kotlinpoet", version.ref = "kotlinpoet" }
 kotlinpoet-ksp = { module = "com.squareup:kotlinpoet-ksp", version.ref = "kotlinpoet" }
+# The processor infers resource MIME types at build time. Tika's database is the authority there,
+# so this dependency is `implementation` of the processor only: nothing reaches the runtime klib.
+tika-core = { module = "org.apache.tika:tika-core", version.ref = "tika" }
+
+# Ktor carries the demo's Feign-style client: the HTTP stack is the point of that example. The client
+# core is multiplatform, so the same annotated interface compiles on every target; the JVM-only
+# artifacts back the end-to-end test, which starts a real server and calls it.
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
+
+# Coroutines arrive with Ktor; declared here because the tests drive suspend code themselves. The
+# version matches what Ktor resolves, so no downgrade happens on the test classpath.
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
 [plugins]
 # The Kotlin Gradle plugin is declared once, in the root build (`apply false`). Modules apply

@@ -11,7 +11,7 @@
 | `kmp-reflect-core/` | 运行时（`commonMain`）：`KmpClass`、`KmpClasses`、`KmpReflection`、`proxy/`、`resource/`。发布。 |
 | `kmp-reflect-ksp/` | KSP 处理器（纯 JVM）：`KmpReflectProcessor` + `Model`/`SymbolConverter` + 三个 `*Writer`。发布。 |
 | `gradle/kmp-reflect-gradle-plugin/` | Gradle 插件（included build，独立构建）：按目标注册处理器、转发 `kmp.reflect.*` 选项、把资源目录声明成 KSP 任务输入。发布。 |
-| `demo/` | KMP（jvm + js executable）示例页面，同时是各目标的端到端测试。不发布。 |
+| `demo/` | KMP（jvm + js executable）示例页面，同时是各目标的端到端测试。`rest/` 是 Feign 风格的 Ktor 客户端示例（注解 + 代理 + handler）：`commonTest` 用 MockEngine 在四个后端跑，`src/serverTest` 起真 Ktor server 跑端到端，该目录编进 `jvmTest`、`wasmJsTest` 与宿主 native 测试（浏览器没有 server engine）。不发布。 |
 | `docs/` | Docusaurus 站点（Kotlin 写配置 + Markdown）。不发布。 |
 
 `settings.gradle.kts` include 了 `:kmp-reflect-core`、`:kmp-reflect-ksp`、`:demo`、`:docs` 四个子工程，

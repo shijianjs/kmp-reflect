@@ -10,7 +10,6 @@ import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSFile
-import com.google.devtools.ksp.symbol.Modifier
 import com.squareup.kotlinpoet.FileSpec
 import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
@@ -182,9 +181,10 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
         }
 
     /**
-     * A proxy is only generated when the interface's *declared* abstract members are all plain
-     * functions this metadata can describe: no properties, no `suspend`, no type parameters, and no
-     * inherited abstract member without its own entry.
+     * A proxy is only generated when the interface's *declared* abstract members are all functions
+     * this metadata can describe: no properties, no type parameters, and no inherited abstract member
+     * without its own entry. `suspend` members are fine — the override keeps the modifier and the
+     * handler answers through its own suspend entry point.
      */
     private fun isProxyable(declaration: KSClassDeclaration, model: ClassModel): Boolean {
         val abstractFunctions = declaration.getAllFunctions().filter { it.isAbstract }.toList()
@@ -215,8 +215,7 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
             return false
         }
         val unsupported = abstractFunctions.filter { function ->
-            Modifier.SUSPEND in function.modifiers ||
-                function.typeParameters.isNotEmpty() ||
+            function.typeParameters.isNotEmpty() ||
                 function.parameters.any { it.type.resolve().declaration is com.google.devtools.ksp.symbol.KSTypeParameter } ||
                 function.returnType?.resolve()?.declaration is com.google.devtools.ksp.symbol.KSTypeParameter
         }

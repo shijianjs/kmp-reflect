@@ -55,6 +55,9 @@ internal class ProxyWriter(private val metadataWriter: MetadataWriter) {
 
     private fun overrideFunction(model: ClassModel, function: FunctionModel, index: Int): FunSpec {
         val builder = FunSpec.builder(function.name).addModifiers(KModifier.OVERRIDE, KModifier.PUBLIC)
+        // A `suspend` member keeps its modifier in the override and goes through the handler's
+        // suspend entry point, so the proxy suspends exactly where the interface would.
+        if (function.isSuspend) builder.addModifiers(KModifier.SUSPEND)
         function.parameters.forEach { parameter ->
             val type = parameter.type.castTypeName() ?: ANY.copy(nullable = true)
             val spec = ParameterSpec.builder(parameter.name, type)
@@ -70,11 +73,17 @@ internal class ProxyWriter(private val metadataWriter: MetadataWriter) {
             add(")")
         }.build()
         val returnType = function.returnType.castTypeName()
+        val entryPoint = if (function.isSuspend) "invokeSuspend" else "invoke"
         builder.returns(returnType ?: ANY.copy(nullable = true))
         if (function.returnType.qualifiedName == "kotlin.Unit") {
-            builder.addStatement("handler.invoke(%L)", arguments)
+            builder.addStatement("handler.%L(%L)", entryPoint, arguments)
         } else {
-            builder.addStatement("return handler.invoke(%L) as %T", arguments, returnType ?: ANY.copy(nullable = true))
+            builder.addStatement(
+                "return handler.%L(%L) as %T",
+                entryPoint,
+                arguments,
+                returnType ?: ANY.copy(nullable = true),
+            )
         }
         return builder.build()
     }

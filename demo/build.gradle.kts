@@ -98,9 +98,16 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":kmp-reflect-core"))
+            // The `rest` package is a Feign-style client built on the proxy: the intercepting layer
+            // is this library, the HTTP stack is Ktor, which exists on every target here.
+            implementation(libs.ktor.client.core)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            // The mock engine keeps the request-shape assertions off the network and runnable on
+            // JVM, JS, Wasm and native alike.
+            implementation(libs.ktor.client.mock)
+            implementation(libs.kotlinx.coroutines.test)
         }
         jsMain {
             // `srcDir(task)` contributes the directory, not the dependency; `jsProcessResources`
@@ -120,6 +127,24 @@ kotlin {
             implementation(libs.junit.jupiter)
             implementation(kotlin("test-junit5"))
             runtimeOnly(libs.junit.platform.launcher)
+        }
+
+        // The end-to-end half of the Feign example needs a real server engine. Ktor has them for the
+        // JVM, for native targets and for Wasm/Node, but not for the browser — which is the only JS
+        // target here — so one physical directory feeds the three compilations that can run one.
+        // The test uses `startSuspend` / `stopSuspend`: the blocking forms call `runBlocking`, which
+        // JS and Wasm do not have.
+        val serverTest = layout.projectDirectory.dir("src/serverTest/kotlin")
+        listOfNotNull("jvmTest", "wasmJsTest", nativeTarget?.let { "${it}Test" }).forEach { testCompilation ->
+            named(testCompilation) {
+                kotlin.srcDir(serverTest)
+                dependencies {
+                    implementation(libs.ktor.client.cio)
+                    implementation(libs.ktor.server.cio)
+                    implementation(libs.kotlinx.coroutines.core)
+                    implementation(libs.kotlinx.coroutines.test)
+                }
+            }
         }
     }
 }

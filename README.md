@@ -68,7 +68,8 @@ module object once, then look classes up by name, by `KClass` or with a reified 
 - **Invocation** — constructors, functions and accessors called through metadata; `suspend` members
   through `invokeSuspend`; generic members are described but reported as not invokable.
 - **Dynamic proxies** — a generated implementation per reflected interface, forwarding to a
-  `KmpInvocationHandler`.
+  `KmpInvocationHandler`; `suspend` members go through its suspension entry point, so a remote API can
+  be described as a plain interface.
 - **Inlined resources** — path, MIME type and Base64 bytes written into generated Kotlin, with a
   `KmpResources` registry.
 - **No runtime machinery** — no class loading, no scanning, no reflection; works identically on JVM,

@@ -1,50 +1,53 @@
 package io.github.shijianjs.kmp.reflect.ksp
 
-/** Maps a file extension to the MIME type recorded in the inlined resource. */
+import org.apache.tika.metadata.Metadata
+import org.apache.tika.metadata.TikaCoreProperties
+import org.apache.tika.mime.MimeTypes as TikaMimeTypes
+
+/**
+ * Maps a file extension to the MIME type recorded in the inlined resource.
+ *
+ * The table itself comes from Tika, which is the database a web server answers from too, so the
+ * recorded type is right for the formats a resource directory actually holds — office documents,
+ * archives, fonts, media — without this file growing one entry at a time. Tika does not name every
+ * extension this project cares about (`kt`, `jsonl`, `toml`), so [OVERRIDES] answers first and
+ * [DEFAULT] covers the rest.
+ *
+ * The lookup runs inside the processor, so nothing of Tika ships with the runtime library.
+ */
 internal object MimeTypes {
-    private val BY_EXTENSION: Map<String, String> = mapOf(
-        "txt" to "text/plain",
-        "md" to "text/markdown",
-        "html" to "text/html",
-        "htm" to "text/html",
-        "css" to "text/css",
-        "csv" to "text/csv",
-        "json" to "application/json",
-        "jsonl" to "application/x-ndjson",
-        "xml" to "application/xml",
-        "yaml" to "application/yaml",
-        "yml" to "application/yaml",
-        "toml" to "application/toml",
-        "svg" to "image/svg+xml",
-        "png" to "image/png",
-        "jpg" to "image/jpeg",
-        "jpeg" to "image/jpeg",
-        "gif" to "image/gif",
-        "webp" to "image/webp",
-        "ico" to "image/x-icon",
-        "pdf" to "application/pdf",
-        "zip" to "application/zip",
-        "gz" to "application/gzip",
-        "wasm" to "application/wasm",
-        "mp3" to "audio/mpeg",
-        "wav" to "audio/wav",
-        "ogg" to "audio/ogg",
-        "mp4" to "video/mp4",
-        "webm" to "video/webm",
-        "ttf" to "font/ttf",
-        "otf" to "font/otf",
-        "woff" to "font/woff",
-        "woff2" to "font/woff2",
+    /** Types Tika answers differently, or not at all, that resources here still use. */
+    private val OVERRIDES: Map<String, String> = mapOf(
         "kt" to "text/x-kotlin",
-        "js" to "text/javascript",
+        "kts" to "text/x-kotlin",
+        "jsonl" to "application/x-ndjson",
+        "ndjson" to "application/x-ndjson",
+        "toml" to "application/toml",
         "mjs" to "text/javascript",
+        "md" to "text/markdown",
+        "wasm" to "application/wasm",
     )
 
     const val DEFAULT: String = "application/octet-stream"
 
-    /** The MIME type for [fileName], guessed from its extension. */
+    // Tika parses its XML database on first use; one instance serves the whole processor run.
+    private val tika: TikaMimeTypes by lazy { TikaMimeTypes.getDefaultMimeTypes() }
+
+    /**
+     * The MIME type for [fileName], guessed from its extension.
+     *
+     * Detection goes through Tika's `Detector` with the file name, not `forName(extension)`: the
+     * latter only answers patterns registered verbatim and returns `application/octet-stream` for a
+     * bare `png`.
+     */
     fun of(fileName: String): String {
         val extension = fileName.substringAfterLast('.', "").lowercase()
-        return BY_EXTENSION[extension] ?: DEFAULT
+        OVERRIDES[extension]?.let { return it }
+        if (extension.isEmpty()) return DEFAULT
+        val metadata = Metadata().apply { set(TikaCoreProperties.RESOURCE_NAME_KEY, fileName) }
+        val detected = runCatching { tika.detect(null, metadata) }.getOrNull() ?: return DEFAULT
+        // `MediaType.toString()` carries parameters too (`text/plain; charset=UTF-8`); the recorded
+        // value is the bare type.
+        return detected.toString().substringBefore(';').trim().takeIf { it != DEFAULT } ?: DEFAULT
     }
 }

@@ -67,13 +67,18 @@
 
 - 不用 `java.lang.reflect.Proxy`（JVM-only）。KSP 为每个被标注的接口生成一个代理类，
   每个成员直接调用 `KmpInvocationHandler`，因此代理在 JS 上同样可用。
-- v0.1 代理只覆盖函数；接口里的属性、`suspend` 函数、带默认值的参数不生成代理成员（见 limitations）。
+- 代理只覆盖函数，接口里的属性不生成代理成员（见 limitations）。`suspend` 成员已覆盖：生成的 override
+  保留 `suspend` 修饰符、转给 `KmpInvocationHandler.invokeSuspend`，默认实现直接抛错而不是把同步 handler
+  阻塞在协程里。这一条是 Feign 风格客户端（`demo` 的 `rest` 包）成立的前提。
+- 代理的 override 不写默认值（Kotlin 不允许覆盖时再声明默认值）：接口上的尾部默认值由调用点按接口声明
+  解析，代理收到的永远是补齐后的实参。
 
 ## 7. classpath 资源
 
 - `kmp.reflect.resources=<目录列表>` 指向资源根目录，KSP 在编译期读出文件内容，
   以 Base64 字符串内联进生成的 `KmpResource(path, mimeType, size) { Base64.decode(...) }`。
-- MIME 由扩展名推断（内置小表），未知扩展名回落 `application/octet-stream`。
+- MIME 由 Tika 的扩展名库在构建期推断（依赖只进 `kmp-reflect-ksp`，不进运行库）；`kt`、`jsonl`、`toml`
+  这类 Tika 不认识或叫法不同的扩展名由一张小覆盖表兜底，未知扩展名回落 `application/octet-stream`。
 - 路径一律相对资源根，`/` 分隔；不做运行时 I/O，不做 classpath 探测。
 
 ## 8. 测试策略

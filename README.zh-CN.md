@@ -65,7 +65,8 @@ kmpReflect {
 - **注解数据与扫描** —— 注解类型与类型化实参，`annotatedWith(name)`、`implementing(name)`。
 - **调用** —— 构造函数、函数、访问器都能通过元数据执行；`suspend` 成员走 `invokeSuspend`；泛型成员
   会被描述，但标记为不可调用。
-- **动态代理** —— 每个参与反射的接口生成一个实现类，转发给 `KmpInvocationHandler`。
+- **动态代理** —— 每个参与反射的接口生成一个实现类，转发给 `KmpInvocationHandler`；`suspend` 成员走它的
+  挂起入口，所以「接口即远程 API」的客户端可以直接写成接口。
 - **内联资源** —— 路径、MIME 与 Base64 字节写进生成的 Kotlin，并提供 `KmpResources` 注册表。
 - **没有运行时机制** —— 不加载类、不扫描、不反射；JVM、Kotlin/JS 浏览器、Node.js 行为一致。
 

@@ -48,15 +48,16 @@ flowchart TD
 
 ## Proxies
 
-- Interfaces only, function-only, no `suspend`, no type parameters; see
-  [Dynamic proxy](proxy.md) for the exact rule.
+- Interfaces only, function-only, no type parameters; `suspend` members are supported and go through
+  the handler's suspend entry point. See [Dynamic proxy](proxy.md) for the exact rule.
 - No properties are forwarded in v0.1, not even concrete ones — a proxy cannot satisfy the compiler
   without also guessing their storage.
 
 ## Resources
 
-- MIME types come from a built-in extension table; unknown extensions fall back to
-  `application/octet-stream`, and `text()` always decodes as UTF-8.
+- MIME types come from Tika's database, read at build time — the dependency stays in the processor and
+  never reaches the runtime library. A small override table keeps `kt`, `jsonl`, `toml` and friends;
+  unknown extensions fall back to `application/octet-stream`, and `text()` always decodes as UTF-8.
 - Resource directories are not registered as incremental inputs yet, so a stale resource may require
   `--rerun-tasks`.
 
