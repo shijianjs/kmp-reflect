@@ -28,6 +28,10 @@ import kotlin.reflect.KClass
  * @property constructors declared constructors.
  * @property functions declared member functions (including property accessors? no — accessors stay
  * inside [properties]).
+ * @property inheritedFunctions functions inherited from a supertype that could not be reached through
+ * [reflectedSupertypes] — a generic supertype (`Crud<User>` writes `T`, this copies `find(): User`) or
+ * one from another module, whose metadata value is `internal` there. [allFunctions] merges them after
+ * the declared ones, so a signature declared here wins.
  * @property properties declared properties.
  * @property enumEntries entries of an `enum class`; empty otherwise.
  * @property companion the companion object's metadata, if the declaration has one.
@@ -49,6 +53,7 @@ public class KmpClass(
     public val reflectedSupertypes: List<KmpClass> = emptyList(),
     public val constructors: List<KmpConstructor> = emptyList(),
     public val functions: List<KmpFunction> = emptyList(),
+    public val inheritedFunctions: List<KmpFunction> = emptyList(),
     public val properties: List<KmpProperty> = emptyList(),
     public val enumEntries: List<KmpEnumEntry> = emptyList(),
     public val companion: KmpClass? = null,
@@ -136,11 +141,14 @@ public class KmpClass(
     }
 
     /**
-     * Every function declared here or by a reflected supertype, nearest declaration first.
+     * Every function declared here, inherited here, or declared by a reflected supertype, nearest
+     * declaration first.
      *
      * A function is deduplicated by name and parameter types, so an override does not appear twice
-     * while a genuine overload does. Members of supertypes that were not reflected are absent; use
-     * [supertypes] or [KmpClasses.implementing] for name-based questions.
+     * while a genuine overload does. [inheritedFunctions] comes before the supertype chain: those
+     * entries are already re-typed in this class's context, and a generic supertype's own entries
+     * still say `T`. Members of supertypes that were not reflected are absent; use [supertypes] or
+     * [KmpClasses.implementing] for name-based questions.
      */
     public fun allFunctions(): List<KmpFunction> {
         val seen = mutableSetOf<String>()
@@ -148,7 +156,7 @@ public class KmpClass(
         val visited = mutableSetOf<String>()
         fun collect(kmpClass: KmpClass) {
             if (!visited.add(kmpClass.qualifiedName)) return
-            kmpClass.functions.forEach { function ->
+            (kmpClass.functions + kmpClass.inheritedFunctions).forEach { function ->
                 val signature = function.signature
                 if (seen.add(signature)) result += function
             }

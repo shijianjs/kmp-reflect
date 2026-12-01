@@ -26,6 +26,46 @@ internal class TypeModel(
     val isTypeParameter: Boolean,
     val isStar: Boolean,
 ) {
+    /**
+     * This type with every type parameter in [map] replaced: `List<T>` plus `{T -> User}` becomes
+     * `List<User>`.
+     *
+     * Arguments are substituted recursively, so a nested generic (`Map<String, T>`) keeps its shape.
+     * A parameter that maps to a nullable argument keeps the nullability this reference was written
+     * with.
+     */
+    fun substitute(map: Map<String, TypeModel>): TypeModel {
+        if (map.isEmpty()) return this
+        if (isTypeParameter) {
+            val replacement = map[qualifiedName] ?: return this
+            return if (nullable && !replacement.nullable) replacement.withNullable() else replacement
+        }
+        if (arguments.isEmpty()) return this
+        return TypeModel(
+            qualifiedName = qualifiedName,
+            simpleName = simpleName,
+            kind = kind,
+            nullable = nullable,
+            arguments = arguments.map { argument -> argument.substitute(map) },
+            variance = variance,
+            className = className,
+            isTypeParameter = isTypeParameter,
+            isStar = isStar,
+        )
+    }
+
+    private fun withNullable(): TypeModel = TypeModel(
+        qualifiedName = qualifiedName,
+        simpleName = simpleName,
+        kind = kind,
+        nullable = true,
+        arguments = arguments,
+        variance = variance,
+        className = className,
+        isTypeParameter = isTypeParameter,
+        isStar = isStar,
+    )
+
     /** `true` when this reference mentions a type parameter somewhere below itself. */
     val usesTypeParameter: Boolean
         get() = isTypeParameter || arguments.any { it.usesTypeParameter }
@@ -192,6 +232,8 @@ internal class ClassModel(
     val reflectedSupertypeNames: List<String>,
     val constructors: List<ConstructorModel>,
     val functions: List<FunctionModel>,
+    /** Inherited functions re-typed in this class's context; empty when the supertypes are linkable. */
+    var inheritedFunctions: List<FunctionModel> = emptyList(),
     val properties: List<PropertyModel>,
     val enumEntries: List<EnumEntryModel>,
     val companionQualifiedName: String?,

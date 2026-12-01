@@ -16,20 +16,25 @@ A proxy is generated when **all** of these hold:
 - the interface is reflected (`@KmpReflect` or `KmpReflectable`);
 - it has at least one abstract function;
 - it declares **no** properties at all — not even concrete ones;
-- inherited abstract members come from supertypes reflected in **this module** — their metadata has to be
-  reachable, and a supertype from another module keeps it `internal`;
-- neither the interface nor a reflected supertype is generic — a proxy cannot substitute type parameters;
-- no member mentions a type parameter.
+- it is not generic itself — `class P : Crud<*>` is illegal, and its members have no concrete type;
+- every inherited member reaches a concrete type — a generic supertype (`Crud<User>`) is substituted,
+  but one reflected as `Repo<*>` leaves `T` in the signature;
+- no member is an extension function or declares its own type parameters.
 
-Inheritance works to any depth: the generated proxy overrides the inherited members too, and finds
-their `KmpFunction` through `KmpClass.allFunctions()`, so the handler sees the member as if it were
-declared on the sub-interface.
+Inheritance works to any depth, from this module or from a dependency. The generated proxy overrides
+the inherited members too, re-typed with the arguments the sub-interface supplies, and finds their
+`KmpFunction` through `KmpClass.allFunctions()` — so the handler sees `find(id: Int): User`, not `T`.
 
 ```kotlin
+@KmpReflect interface Crud<T> { suspend fun find(id: Int): T }
 @KmpReflect interface RemoteService { suspend fun ping(): String }
-@KmpReflect interface UserService : RemoteService { suspend fun user(id: Int): String }
-// Generated proxy for UserService covers ping() and user().
+@KmpReflect interface UserService : Crud<User>, RemoteService { suspend fun rename(id: Int, name: String) }
+
+// The proxy for UserService covers find(Int): User, ping(): String and rename(Int, String).
 ```
+
+A generic interface cannot be proxied itself; extend it with concrete arguments and proxy the
+sub-interface. `docs/guide/limitations/proxy` lists every refusal with its reason.
 
 When a condition fails, no proxy class is written, `KmpClass.isProxyable` is `false`, `newProxy` throws
 `KmpReflectException`, and the processor prints a warning naming the reason.

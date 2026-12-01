@@ -15,19 +15,25 @@ JVM 的 `Proxy.newProxyInstance` 在别的目标上不存在。这里的做法�
 - 接口本身参与反射（`@KmpReflect` 或 `KmpReflectable`）；
 - 至少有 1 个抽象函数；
 - **完全没有**属性，连具体属性也不行；
-- 继承来的抽象成员，其父接口也必须在**本模块**参与反射 —— 父接口在别的模块时，它的元数据是
-  `internal`，本模块拿不到；
-- 接口自身与参与反射的父接口都不是泛型 —— 代理无法替换类型参数；
-- 没有涉及类型参数的成员。
+- 接口自身不是泛型 —— `class P : Crud<*>` 本身非法，而且它的成员没有具体类型；
+- 继承来的成员都能落到具体类型 —— 泛型父接口（`Crud<User>`）会被替换，但按 `Repo<*>` 反射的
+  父接口会在签名里留下 `T`；
+- 没有扩展函数，也没有自带类型参数的成员。
 
-继承可以任意多层：生成的代理会一起 override 继承来的成员，并通过 `KmpClass.allFunctions()` 找到它们的
-`KmpFunction`，所以 handler 看到的成员和声明在子接口上一样。
+继承可以任意多层，来自本模块或依赖都行。生成的代理会一起 override 继承来的成员，按子接口给出的实参
+重新定型，并通过 `KmpClass.allFunctions()` 找到它们的 `KmpFunction` —— 所以 handler 看到的是
+`find(id: Int): User`，不是 `T`。
 
 ```kotlin
+@KmpReflect interface Crud<T> { suspend fun find(id: Int): T }
 @KmpReflect interface RemoteService { suspend fun ping(): String }
-@KmpReflect interface UserService : RemoteService { suspend fun user(id: Int): String }
-// UserService 的代理同时覆盖 ping() 与 user()。
+@KmpReflect interface UserService : Crud<User>, RemoteService { suspend fun rename(id: Int, name: String) }
+
+// UserService 的代理覆盖 find(Int): User、ping(): String 与 rename(Int, String)。
 ```
+
+泛型接口自身无法代理：用具体实参扩展它，再代理子接口。每一条拒绝的理由见
+`docs/guide/limitations/proxy`。
 
 任一条件不满足就不会生成代理类、`KmpClass.isProxyable` 为 `false`、`newProxy` 抛出
 `KmpReflectException`，同时处理器会打印一条说明原因的警告。

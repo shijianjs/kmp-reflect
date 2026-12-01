@@ -332,6 +332,53 @@ internal class SymbolConverter(
         )
     }
 
+    /**
+     * A function inherited from a supertype, re-typed with [substitutions] taken from the inheriting
+     * class, so a `T` the supertype wrote reads as `User` here.
+     *
+     * Substitution happens on [TypeModel] rather than through KSP's `asMemberOf`: the latter is only
+     * partly implemented in KSP2 and leaves `T` in place for interfaces reached through two or more
+     * levels. Names, defaults and annotations come from the original declaration either way.
+     *
+     * `invokable` is `false` when a type parameter is left behind, which happens when the inheriting
+     * class is itself generic (`Repo<T> : Crud<T>`). Such a member is still described, just not
+     * callable.
+     */
+    fun inheritedFunctionModel(
+        function: KSFunctionDeclaration,
+        substitutions: Map<String, TypeModel>,
+    ): FunctionModel {
+        val parameters = function.parameters.mapIndexed { index, parameter ->
+            ParameterModel(
+                name = parameter.name?.asString() ?: "arg$index",
+                type = typeModel(parameter.type.resolve()).substitute(substitutions),
+                index = index,
+                isVararg = parameter.isVararg,
+                hasDefault = parameter.hasDefault,
+                annotations = parameter.annotations.map { annotationModel(it) }.toList(),
+            )
+        }
+        val returnType = function.returnType?.let { typeModel(it.resolve()).substitute(substitutions) } ?: unitType()
+        val typeParameters = function.typeParameters.map { typeParameterModel(it) }
+        val invokable = typeParameters.isEmpty() &&
+            function.extensionReceiver == null &&
+            parameters.none { it.type.usesTypeParameter } &&
+            !returnType.usesTypeParameter
+        return FunctionModel(
+            name = function.simpleName.asString(),
+            returnType = returnType,
+            parameters = parameters,
+            typeParameters = typeParameters,
+            modifiers = modifierNames(function),
+            annotations = annotationsOf(function),
+            visibility = visibilityName(function),
+            isSuspend = Modifier.SUSPEND in function.modifiers,
+            isAbstract = function.isAbstract,
+            isExtension = function.extensionReceiver != null,
+            invokable = invokable,
+        )
+    }
+
     private fun propertyModel(declaration: KSPropertyDeclaration): PropertyModel {
         val type = declaration.type.resolve().let { typeModel(it) }
         // A property is reachable only through its accessors, and the generated file is outside the

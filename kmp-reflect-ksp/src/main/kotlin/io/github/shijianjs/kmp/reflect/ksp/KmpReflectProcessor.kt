@@ -12,7 +12,8 @@ import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSFile
-import com.google.devtools.ksp.symbol.KSTypeParameter
+import com.google.devtools.ksp.symbol.KSFunctionDeclaration
+import com.google.devtools.ksp.symbol.Modifier
 import com.squareup.kotlinpoet.FileSpec
 import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
@@ -63,14 +64,15 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
         }
         if (models.isEmpty()) return emptyList()
 
-        val modelsByName = models.associateBy { it.qualifiedName }
+        val declarationsByName = optIns.associate { optIn -> optIn.declaration.qualifiedName?.asString() to optIn.declaration }
         models.forEach { model ->
+            val declaration = declarationsByName[model.qualifiedName] ?: return@forEach
+            // Re-typed inherited members, so `allFunctions()` reports `User` where the supertype wrote
+            // `T`. Computed for every reflected class, not just proxied interfaces.
+            model.inheritedFunctions = inheritedFunctions(declaration, model, reflectedNames, converter)
             if (!model.isInterface) return@forEach
-            val declaration = optIns.firstOrNull { optIn ->
-                optIn.declaration.qualifiedName?.asString() == model.qualifiedName
-            }?.declaration ?: return@forEach
             // `null` means "no proxy"; the reason is already in the build log.
-            val functions = planProxy(declaration, model, modelsByName) ?: return@forEach
+            val functions = planProxy(declaration, model, converter) ?: return@forEach
             model.proxyable = true
             model.proxyFunctions = functions
         }
@@ -241,12 +243,11 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
      * The members a generated proxy for [declaration] would override, or `null` when none can be
      * generated.
      *
-     * The list covers this interface's own abstract functions **and** the ones inherited from
-     * supertypes reflected in the same module — which is why the lookup goes through [modelsByName]
-     * instead of [model]: the inherited member's metadata lives in the supertype's model, and
-     * `KmpClass.allFunctions` is what finds it again at runtime. A supertype from another module is
-     * refused, because its metadata value is `internal` there and the proxy would have no
-     * `KmpFunction` to hand the handler.
+     * Every member is re-typed through `asMemberOf`, so an interface that extends `Crud<User>` yields
+     * `find(): User` rather than the supertype's `find(): T` — the proxy's override then matches what
+     * `KmpClass.allFunctions` reports. The replacement also decides the one remaining refusal: when it
+     * leaves a type parameter behind (`Repo<T> : Crud<T>` reflected as `Repo<*>`), the override would
+     * have no concrete type to cast to.
      *
      * `suspend` members are fine: the override keeps the modifier and the handler answers through its
      * own suspend entry point.
@@ -254,11 +255,33 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
     private fun planProxy(
         declaration: KSClassDeclaration,
         model: ClassModel,
-        modelsByName: Map<String, ClassModel>,
+        converter: SymbolConverter,
     ): List<FunctionModel>? {
-        val abstractFunctions = declaration.getAllFunctions().filter { it.isAbstract }.toList()
+        // Own members first, then each ancestor's own: `getAllFunctions()` cannot be used here because
+        // it stops at a generic supertype (see `ancestorsOf`).
+        val abstractFunctions = declaration.declaredFunctions().filter { it.isAbstract }
+            .map { function -> function to emptyMap<String, TypeModel>() }
+            .toList() +
+            ancestorsOf(declaration, converter)
+                .filter { ancestor -> ancestor.declaration.qualifiedName?.asString() != "kotlin.Any" }
+                .flatMap { ancestor ->
+                    ancestor.declaration.declaredFunctions()
+                        .filter { function -> function.isAbstract }
+                        .map { function -> function to ancestor.substitutions }
+                }
         if (abstractFunctions.isEmpty()) {
             logger.info("kmp-reflect: '${model.qualifiedName}' has no abstract function; no proxy generated.")
+            return null
+        }
+        // A generic interface cannot be implemented with a projection (`class P : Crud<*>` is illegal),
+        // and its members have no concrete return type to cast to. Proxy the sub-interface that supplies
+        // the arguments instead.
+        if (declaration.typeParameters.isNotEmpty()) {
+            logger.warn(
+                "kmp-reflect: '${model.qualifiedName}' is generic; no proxy generated. Extend it with " +
+                    "concrete type arguments and proxy the sub-interface.",
+                declaration,
+            )
             return null
         }
         // KSP has no `isAbstract` on properties; comparing counts is cheaper and safer: any property
@@ -271,69 +294,142 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
             )
             return null
         }
-        val unreachableSupertype = abstractFunctions
-            .filter { function -> function.parentDeclaration?.qualifiedName?.asString() != model.qualifiedName }
-            .filter { function -> function.parentDeclaration?.qualifiedName?.asString()?.let(modelsByName::get) == null }
-            .map { function -> function.parentDeclaration?.qualifiedName?.asString() }
-            .distinct()
-        if (unreachableSupertype.isNotEmpty()) {
-            logger.warn(
-                "kmp-reflect: '${model.qualifiedName}' inherits abstract members from " +
-                    "(${unreachableSupertype.joinToString()}), which ${if (unreachableSupertype.size == 1) "is" else "are"} " +
-                    "not reflected in this module; no proxy generated. Reflect the supertype here, or " +
-                    "declare the members on this interface.",
-                declaration,
-            )
-            return null
-        }
-        val genericSupertype = (abstractFunctions.map { it.parentDeclaration } + declaration)
-            .mapNotNull { it?.qualifiedName?.asString() }
-            .distinct()
-            .mapNotNull(modelsByName::get)
-            .filter { it.typeParameters.isNotEmpty() }
-        if (genericSupertype.isNotEmpty()) {
-            logger.warn(
-                "kmp-reflect: '${model.qualifiedName}' is generic itself or extends a generic interface " +
-                    "(${genericSupertype.joinToString { it.qualifiedName }}); a proxy cannot forward " +
-                    "members whose types are not substituted. No proxy generated.",
-                declaration,
-            )
-            return null
-        }
-        val unsupported = abstractFunctions.filter { function ->
-            function.extensionReceiver != null ||
-                function.typeParameters.isNotEmpty() ||
-                function.parameters.any { it.type.resolve().declaration is KSTypeParameter } ||
-                function.returnType?.resolve()?.declaration is KSTypeParameter
+        val unsupported = abstractFunctions.filter { (function, _) ->
+            function.extensionReceiver != null || function.typeParameters.isNotEmpty()
         }
         if (unsupported.isNotEmpty()) {
             logger.warn(
                 "kmp-reflect: '${model.qualifiedName}' has members a proxy cannot forward " +
-                    "(${unsupported.joinToString { it.simpleName.asString() }}); no proxy generated.",
+                    "(${unsupported.joinToString { (function, _) -> function.simpleName.asString() }}); " +
+                    "no proxy generated.",
                 declaration,
             )
             return null
         }
 
-        val functions = abstractFunctions.mapNotNull { function ->
-            val owner = function.parentDeclaration?.qualifiedName?.asString()
-            val ownerModel = if (owner == model.qualifiedName) model else owner?.let(modelsByName::get)
-            ownerModel?.functions?.firstOrNull { candidate ->
-                candidate.name == function.simpleName.asString() &&
-                    candidate.parameters.size == function.parameters.size &&
-                    candidate.invokable
-            }
-        }.distinctBy { it.signature }.toList()
+        val functions = abstractFunctions.mapNotNull { (function, substitutions) ->
+            runCatching { converter.inheritedFunctionModel(function, substitutions) }
+                .onFailure { error ->
+                    logger.warn("kmp-reflect: could not resolve '${function.simpleName}' for a proxy: ${error.message}")
+                }
+                .getOrNull()
+        }.distinctBy { it.signature }
 
         if (functions.size != abstractFunctions.size) {
             logger.warn(
-                "kmp-reflect: '${model.qualifiedName}' has members without generated metadata; no proxy generated.",
+                "kmp-reflect: '${model.qualifiedName}' has members whose signature could not be resolved; " +
+                    "no proxy generated.",
+                declaration,
+            )
+            return null
+        }
+        val unresolved = functions.filter { !it.invokable }
+        if (unresolved.isNotEmpty()) {
+            logger.warn(
+                "kmp-reflect: '${model.qualifiedName}' is generic itself, or extends a generic interface " +
+                    "whose arguments do not reach a concrete type " +
+                    "(${unresolved.joinToString { it.name }}); a proxy cannot forward members that still " +
+                    "mention a type parameter. No proxy generated.",
                 declaration,
             )
             return null
         }
         return functions
     }
+
+    /**
+     * Every ancestor of [declaration], with the type arguments in effect there: `UserApi : Crud<User>`
+     * yields `Crud -> {T: User}`.
+     *
+     * Walked by hand rather than with `getAllFunctions()`: KSP2 does not expand a **generic**
+     * supertype's members, so `Crud<T>`'s `find` never appears in `UserApi`'s own `getAllFunctions()` —
+     * which is why inherited generic members were invisible before this walker existed. The map is
+     * carried downwards, so a parameter written two levels up still resolves at its members; a star
+     * projection contributes nothing, and that is what leaves `T` in place for `Repo<*>`.
+     */
+    private fun ancestorsOf(
+        declaration: KSClassDeclaration,
+        converter: SymbolConverter,
+    ): List<Ancestor> {
+        val result = mutableListOf<Ancestor>()
+        val visited = mutableSetOf<String>()
+
+        fun walk(current: KSClassDeclaration, inherited: Map<String, TypeModel>) {
+            current.superTypes.forEach { reference ->
+                val type = reference.resolve()
+                val ancestor = type.declaration as? KSClassDeclaration ?: return@forEach
+                val name = ancestor.qualifiedName?.asString() ?: return@forEach
+                if (!visited.add(name)) return@forEach
+                val local = mutableMapOf<String, TypeModel>()
+                ancestor.typeParameters.forEachIndexed { index, parameter ->
+                    val argument = type.arguments.getOrNull(index)?.type?.resolve()
+                    if (argument != null && !argument.isError) {
+                        local[parameter.name.asString()] = converter.typeModel(argument).substitute(inherited)
+                    }
+                }
+                val merged = inherited + local
+                result += Ancestor(ancestor, merged)
+                walk(ancestor, merged)
+            }
+        }
+
+        walk(declaration, emptyMap())
+        return result
+    }
+
+    /**
+     * Inherited functions re-typed in the context of [declaration].
+     *
+     * Only members the runtime could not reach any other way are copied, so the common case stays
+     * zero-copy: a generic supertype (linked by declaration, where the member still reads `T`) and a
+     * supertype from another module (its metadata value is `internal` there, so it cannot be linked)
+     * get their own entry here, everything else is described through
+     * [ClassModel.reflectedSupertypeNames].
+     */
+    private fun inheritedFunctions(
+        declaration: KSClassDeclaration,
+        model: ClassModel,
+        reflectedNames: Set<String>,
+        converter: SymbolConverter,
+    ): List<FunctionModel> {
+        val declared = model.functions.map { it.signature }.toSet()
+        val copied = mutableListOf<FunctionModel>()
+        ancestorsOf(declaration, converter).forEach { ancestor ->
+            val owner = ancestor.declaration
+            val ownerName = owner.qualifiedName?.asString() ?: return@forEach
+            // `Any` is inherited by everything and describes nothing this library can use.
+            if (ownerName == "kotlin.Any") return@forEach
+            // A linkable supertype is followed at runtime through `reflectedSupertypes`; no copy needed.
+            if (owner.typeParameters.isEmpty() && ownerName in reflectedNames) return@forEach
+            owner.declaredFunctions()
+                .filter { function -> Modifier.PRIVATE !in function.modifiers && Modifier.PROTECTED !in function.modifiers }
+                .filter { function -> function.signature() !in declared }
+                .mapNotNull { function ->
+                    runCatching { converter.inheritedFunctionModel(function, ancestor.substitutions) }
+                        .onFailure { error ->
+                            logger.warn(
+                                "kmp-reflect: could not re-type inherited '${function.simpleName}' of " +
+                                    "'${model.qualifiedName}': ${error.message}",
+                            )
+                        }
+                        .getOrNull()
+                }
+                .forEach(copied::add)
+        }
+        return copied.distinctBy { it.signature }
+    }
+
+    /** The functions declared in this class's own body, without the inherited ones. */
+    private fun KSClassDeclaration.declaredFunctions(): Sequence<KSFunctionDeclaration> =
+        declarations.filterIsInstance<KSFunctionDeclaration>()
+
+    /** Name plus parameter type names, matching what `KmpFunction.signature` reports at runtime. */
+    private fun KSFunctionDeclaration.signature(): String =
+        simpleName.asString() + "(" +
+            parameters.joinToString(", ") { parameter ->
+                val type = parameter.type.resolve()
+                type.declaration.qualifiedName?.asString() ?: type.declaration.simpleName.asString()
+            } + ")"
 }
 
 /**
@@ -348,6 +444,17 @@ private class OptIn(val declaration: KSClassDeclaration, val includeNonPublic: B
  * chain (`null` when nobody wrote it, which means the annotation's default applies).
  */
 private class Marker(val includeNonPublic: Boolean?)
+
+/**
+ * An inherited type, together with the type arguments the inheriting class supplies to it.
+ *
+ * `substitutions` maps that ancestor's type parameters to what they mean here — empty for an ancestor
+ * that takes no arguments, `{T: User}` for `Crud<User>`.
+ */
+private class Ancestor(
+    val declaration: KSClassDeclaration,
+    val substitutions: Map<String, TypeModel>,
+)
 
 /** Every class declaration nested somewhere under these declarations. */
 private fun Sequence<KSDeclaration>.allClasses(): Sequence<KSClassDeclaration> = flatMap { declaration ->

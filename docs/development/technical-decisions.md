@@ -77,9 +77,13 @@
   阻塞在协程里。这一条是 Feign 风格客户端（`demo` 的 `rest` 包）成立的前提。
 - 代理的 override 不写默认值（Kotlin 不允许覆盖时再声明默认值）：接口上的尾部默认值由调用点按接口声明
   解析，代理收到的永远是补齐后的实参。
-- 代理覆盖**继承来的抽象成员**，但父接口必须在同模块参与反射：生成的 `kmpClass_X` 是 `internal`，跨模块
-  拿不到。代理按 `KmpFunction.signature` 在 `kmpClass.allFunctions()` 里定位成员（不再按下标查
-  `functions`），所以接口与父接口都不许是泛型 —— 类型参数没有被替换，签名对不上。
+- 继承成员的类型替换由处理器自己做（`ancestorsOf` 收集祖先并逐层合并实参，`TypeModel.substitute` 替换），
+  不用 KSP 的 `asMemberOf`：实测 KSP2 对**泛型**父接口根本不返回其成员，`getAllFunctions()` 只看得到
+  `Any` 的三件套。替换结果写进 `KmpClass.inheritedFunctions`，代理按 `KmpFunction.signature` 在
+  `allFunctions()` 里定位成员（不再按下标查 `functions`）。
+- 父类型**同模块且非泛型**时仍只用链接、不复制（`inheritedFunctions` 为空）；泛型父接口与跨模块父接口
+  才复制成员，因为链接过去拿到的是声明处的 `T`，或者根本拿不到（`kmpClass_X` 在别的模块是 `internal`）。
+  泛型接口自身不生成代理：`class P : Crud<*>` 非法，成员也没有具体类型。
 
 ## 7. classpath 资源
 

@@ -157,6 +157,9 @@ internal class MetadataWriter {
         add("reflectedSupertypes = ").linkedClassList(model.reflectedSupertypeNames).add(",\n")
         add("constructors = ").constructorList(model.constructors).add(",\n")
         add("functions = ").functionList(model.functions).add(",\n")
+        if (model.inheritedFunctions.isNotEmpty()) {
+            add("inheritedFunctions = ").functionList(model.inheritedFunctions).add(",\n")
+        }
         add("properties = ").propertyList(model.properties).add(",\n")
         add("enumEntries = ").enumEntryList(model).add(",\n")
         add("companion = %L,\n", model.companionQualifiedName?.let { metadataValueName(it) } ?: "null")

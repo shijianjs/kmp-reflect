@@ -11,6 +11,7 @@ import io.github.shijianjs.kmp.reflect.KmpVisibility
 import io.github.shijianjs.kmp.reflect.demo.model.AsyncGreeter
 import io.github.shijianjs.kmp.reflect.demo.model.Box
 import io.github.shijianjs.kmp.reflect.demo.model.Calculator
+import io.github.shijianjs.kmp.reflect.demo.model.Crud
 import io.github.shijianjs.kmp.reflect.demo.model.Formatter
 import io.github.shijianjs.kmp.reflect.demo.model.Greeter
 import io.github.shijianjs.kmp.reflect.demo.model.KmpRecord
@@ -24,6 +25,8 @@ import io.github.shijianjs.kmp.reflect.demo.model.Shape
 import io.github.shijianjs.kmp.reflect.demo.model.Speaker
 import io.github.shijianjs.kmp.reflect.demo.model.Specimen
 import io.github.shijianjs.kmp.reflect.demo.model.Toolbox
+import io.github.shijianjs.kmp.reflect.demo.model.User
+import io.github.shijianjs.kmp.reflect.demo.model.UserApi
 import io.github.shijianjs.kmp.reflect.demo.model.UserService
 import io.github.shijianjs.kmp.reflect.proxy.KmpInvocationHandler
 import io.github.shijianjs.kmp.reflect.proxy.KmpProxy
@@ -58,10 +61,10 @@ class ReflectionTest {
 
     @Test
     fun `module registers every reflected class`() {
-        // Person, its companion, Greeter, AsyncGreeter, DemoApi, RemoteService, UserService, Shape,
-        // Toolbox, Calculator, Machine, Library, Library.Shelf, Scoped, Box, OuterWork,
+        // Person, its companion, Greeter, AsyncGreeter, DemoApi, RemoteService, UserService, Crud,
+        // UserApi, Shape, Toolbox, Calculator, Machine, Library, Library.Shelf, Scoped, Box, OuterWork,
         // OuterWork.Inner, Meters, Speaker, Formatter and Specimen
-        assertEquals(21, KmpClasses.size)
+        assertEquals(23, KmpClasses.size)
         assertNotNull(KmpClasses.byNameOrNull("$model.Person"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Person.Companion"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Library.Shelf"))
@@ -107,6 +110,47 @@ class ReflectionTest {
         assertEquals("$model.Person.Companion", companion.qualifiedName)
         assertNotNull(companion.function("create", 1))
         assertEquals("human", companion.property("SPECIES")?.get(companion.objectInstance))
+    }
+
+    @Test
+    fun `a generic supertype is re-typed in the sub-interface context`() {
+        val userApi = KmpClasses.of(UserApi::class)
+        assertTrue(userApi.isProxyable)
+
+        // The inherited members are copied with `T` replaced, so they read as `User` here.
+        val find = assertNotNull(userApi.allFunctions().firstOrNull { it.name == "find" })
+        assertEquals("$model.User", find.returnType.qualifiedName)
+        assertTrue(find.isInvokable)
+        val list = assertNotNull(userApi.allFunctions().firstOrNull { it.name == "list" })
+        assertEquals("$model.User", list.returnType.arguments.single().qualifiedName)
+
+        // The generic declaration itself keeps `T`: there is no argument to substitute there.
+        val crudFind = assertNotNull(KmpClasses.of(Crud::class).function("find", 1))
+        assertEquals("T", crudFind.returnType.qualifiedName)
+        assertFalse(crudFind.isInvokable)
+
+        val calls = mutableListOf<String>()
+        val proxy = KmpProxy.create<UserApi>(
+            object : KmpInvocationHandler {
+                override fun invoke(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? =
+                    error("this interface has no synchronous members")
+
+                override suspend fun invokeSuspend(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? {
+                    calls += "${function.signature}->${function.returnType}"
+                    return when (function.name) {
+                        "find" -> User(7, "Ada")
+                        "list" -> listOf(User(7, "Ada"))
+                        else -> "renamed"
+                    }
+                }
+            },
+        )
+
+        assertEquals(User(7, "Ada"), runSuspend { proxy.find(7) })
+        assertEquals(listOf(User(7, "Ada")), runSuspend { proxy.list() })
+        assertEquals("renamed", runSuspend { proxy.rename(7, "Ada") })
+        // The handler sees the substituted signature, which is what a client would route on.
+        assertTrue(calls[0].startsWith("find(kotlin.Int)->$model.User"))
     }
 
     @Test

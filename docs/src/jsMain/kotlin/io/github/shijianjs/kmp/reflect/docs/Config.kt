@@ -275,9 +275,38 @@ fun sidebars(): SidebarsConfig = unsafeJso<Sidebars> {
             type = SidebarItemTypes.doc
             id = "guide/platforms"
         },
+        // The refusal list is its own section: it is read after the guide, and each page answers a
+        // different kind of question, so they do not belong on one page.
         unsafeJso {
-            type = SidebarItemTypes.doc
-            id = "guide/limitations"
+            type = SidebarItemTypes.category
+            label = "Limitations"
+            collapsed = false
+            items = arrayOf(
+                unsafeJso {
+                    type = SidebarItemTypes.doc
+                    id = "guide/limitations/index"
+                },
+                unsafeJso {
+                    type = SidebarItemTypes.doc
+                    id = "guide/limitations/reflection"
+                },
+                unsafeJso {
+                    type = SidebarItemTypes.doc
+                    id = "guide/limitations/proxy"
+                },
+                unsafeJso {
+                    type = SidebarItemTypes.doc
+                    id = "guide/limitations/types"
+                },
+                unsafeJso {
+                    type = SidebarItemTypes.doc
+                    id = "guide/limitations/ksp"
+                },
+                unsafeJso {
+                    type = SidebarItemTypes.doc
+                    id = "guide/limitations/resources"
+                },
+            )
         },
     )
 }.unsafeCast<SidebarsConfig>()

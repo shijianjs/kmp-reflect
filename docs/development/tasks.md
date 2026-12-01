@@ -21,8 +21,8 @@
 
 | 状态 | 数量 |
 |---|---:|
-| 总计 | 18 |
-| 已完成 | 17 |
+| 总计 | 20 |
+| 已完成 | 19 |
 | 明确不做 | 1 |
 | 待完成 | 0 |
 
@@ -353,7 +353,7 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
 `[style]` 只有 `BODY`、页面 shadow 2 份、两个 `<vaadin-button>` background `rgb(37, 99, 235)`、状态行
 `Clicks: 0`），切语言后就地变成「1. 被封装出来的元素 / 点击次数: 0 / EN」，无 console error、无失败请求。
 
-### S. v0.2 审查修正（18，2026-11-22 追加）
+### S. v0.2 审查修正（20，2026-11-22 追加）
 
 来源：2026-11-22 对项目代码的一轮审查（另一 AI 的评价 + 逐条核对源码）。核对结论：确认真问题 6 项，
 已覆盖 1 项（`KmpTypeRef` 早已保留 `arguments` / `variance` / star / type parameter，运行时只用于
@@ -469,7 +469,17 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
   接口**的 model 里取 `FunctionModel`，并要求父接口同模块参与反射、接口与父接口都不是泛型，拒绝时给出
   可操作的理由。`ProxyWriter` 不再按 `kmpClass.functions[index]` 取元数据，改成构造
   `allFunctions().associateBy { it.signature }` 后按签名取。demo 新增 `RemoteService` / `UserService`
-  （`UserService : RemoteService`）与对应断言。
+  （`UserService : RemoteService`）与对应断言。（第 110 项把「父接口同模块」「不许泛型」两条放宽了。）
+- 110 **泛型父类型：继承成员按子类上下文重新定型**：`ancestorsOf` 沿 `superTypes` 递归收集祖先并逐层合并
+  实参，`TypeModel.substitute` 递归替换（嵌套泛型、可空、投影都保留），结果写进 `KmpClass.inheritedFunctions`；
+  代理与 `allFunctions()` 都读它，所以 `UserApi : Crud<User>` 的 `find` 是 `User` 而不是 `T`。KSP 的
+  `asMemberOf` 用不了：实测 KSP2 的 `getAllFunctions()` 对泛型父接口不返回成员，只会给 `Any` 的三件套，
+  `asMemberOf` 对 `Crud<*>` 也只给 `CapturedType(*)`。泛型接口自身不生成代理，泛型父接口与跨模块父接口
+  才复制成员，同模块非泛型仍只链接。demo 新增 `Crud<T>` / `UserApi : Crud<User>` 与三条断言。
+- 111 **文档重构：限制拆成子目录六页**：`guide/limitations/` 下 `index`（分类矩阵 + 三个前置问题）、
+  `reflection`（可反射范围与调用语义）、`proxy`（生成条件、继承泛型、handler 契约、代价）、`types`
+  （擦除、类型参数、替换、`isInstance`）、`ksp`（可见范围、产物位置、增量、配置）、`resources`
+  （MIME、编码、大小、路径），中英各一份，侧边栏在 `Config.kt` 里加成 category。
 
 验证（102）：`:kmp-reflect-ksp:test` 4 条用例全绿（`logo.png` → `image/png`、`report.docx` → 对应
 OpenXML 类型、`Main.kt` → `text/x-kotlin`、未知扩展名与无扩展名回落 octet-stream）。demo 的资源断言
