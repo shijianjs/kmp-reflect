@@ -64,3 +64,64 @@
   Native 链接会把整个初始化器报成 `IrConstantObjectImpl`；commonMain 里用 `@JvmInline` 记得显式 import。
 - 泛型类的接收者一律写 `Box<*>`（`ClassModel.ownerType()`），不要再退化成裸 `Box`。
 - 数据类合成成员保留现状（`copy` / `componentN` 照常反射），过滤选项明确不做，理由见 tasks.md。
+
+## kmp-reflect v0.3：声明模型补全（候选，未排期）
+
+2026-12-01 对照现有模型重新梳理。判据只有一条：**只补 KSP 编译期能拿到、能生成普通 Kotlin 代码、
+四个平台行为一致的能力**；不为「像 JVM 反射」而引入平台特定实现。`docs/guide/limitations/` 是这份清单
+的现状版，做完一项就要同步改那边。
+
+先纠正三条容易误判的现状（写在这里，避免重复评估）：
+
+- **泛型父类型的成员已经会按子类上下文替换**（v0.2 第 110 项），`Crud<User>` 的 `find` 报 `User`；
+  仍受限于类型擦除与「泛型接口自身不能代理」。
+- **默认参数只有 `hasDefault` 标志**，调用必须传齐参数——这是真缺口，不是误判。
+- **扩展函数目前连接收者类型都没有**：`KmpFunction` 里没有 `extensionReceiver` 字段，`isInvokable` 为
+  `false`。比「能描述但不能调」更少一层信息。
+
+### 值得做（按性价比排序）
+
+- [ ] 1. **扩展函数的接收者与调用**（价值高 / 成本低）：`KmpFunction` 加 `extensionReceiver: KmpTypeRef?`，
+  invoker 生成 `{ receiver, args -> (receiver as User).toDto(…) }`，`isInvokable` 随之打开。要区分
+  **扩展接收者**与**成员扩展函数的分发接收者**（只有前者需要额外参数）。注意：这只解决「调用」，
+  代理仍不能转发扩展函数——接口没法 override 一个普通扩展。
+- [ ] 2. **sealed 子类发现**（高 / 中）：`KmpClass.sealedSubclasses`（用已有的 `reflectedSupertypes`
+  同一套链接，另留 `sealedSubclassNames`）。KSP 没有 `sealedSubclasses` API，要遍历源文件找
+  `superTypes` 直接指向该 sealed 类型的类。**只能看到本模块源码里的子类**，依赖里的子类看不见——
+  文档必须写死这一点，否则会被当成完整的封闭集合。
+- [ ] 3. **顶层函数 / 属性**（高 / 中高）：新模型 `KmpFile` + 复用 `KmpFunction` 的 invoker（receiver 为
+  null）。`@KmpReflect` 的 `@Target` 要加 `FILE` / `FUNCTION` / `PROPERTY`；注册表按文件分组；
+  同名文件（`@JvmMultifileClass`）的合并规则要定。这是本批里最大的一块，单独一轮做。
+- [ ] 4. **use-site 注解**（高 / 低）：`KmpAnnotation.useSiteTarget: String?`（`field` / `get` / `set` /
+  `param` / `property` / `receiver`），取自 KSP 的 `KSAnnotation.useSiteTarget`，`null` 表示「按 `@Target`
+  的默认位置」。ORM 与校验框架靠这个区分同名注解，不能合并。
+- [ ] 5. **主构造参数 ↔ 属性关联**（高 / 低）：`KmpConstructor` 的参数加 `propertyName: String?`，
+  或者反过来的 `KmpProperty.constructorParameterIndex`。序列化与 ORM 都需要「这个参数落到哪个属性」，
+  现在只能靠名字猜。
+- [ ] 6. **`allProperties()` 与 `inheritedProperties`**（中 / 中）：和 `allFunctions()` 对称。属性现在
+  只有声明成员，继承链上的查不到；要跟着补一个 `inheritedProperties` 字段，泛型父类型同样要按上下文
+  替换（复用第 110 项的 `ancestorsOf` + `TypeModel.substitute`）。
+- [ ] 7. **资源目录的直接子项**（中 / 低）：`KmpResources.children(directory)`，从 `all()` 推导即可；
+  空目录要另外在编译期生成一个目录条目才有，单独评估是否值得（没有目录节点时，空目录在产物里不存在）。
+- [ ] 8. **KDoc 与源码位置**（中 / 低）：`docString` + 相对文件路径 + 行号。注意两点：KSP2 的
+  `Location` 要跨目标验证；**绝不把构建机绝对路径写进产物**（否则可重现构建失效，换台机器就变）。
+- [ ] 9. **包过滤选入**（中 / 低）：`kmp.reflect.packages=com.example.model,…`，按包名前缀过滤**本模块源文件**。
+  这是「少写几个 `@KmpReflect`」的便利，不是 classpath 扫描——文档里不能包装成后者。
+
+### 有条件（先想清楚再动）
+
+- **默认参数省略调用**：Kotlin 的默认值是调用点生成的，跨平台没有 `callBy`。最直接的做法是按「省略哪些
+  参数」生成 `when` 分支，N 个可省参数最多 2^N 个分支。可行的收敛方案是**只支持尾部连续的默认参数**
+  （`f(a, b = 1, c = 2)` 允许省 `c`、省 `b,c`），并给可省个数设上限。价值本身不高（Feign/DI 一般都会
+  传齐），先不做，除非有具体框架提出需求。
+- **类型别名身份**：可以给 `KmpTypeRef` 加 `aliases: List<String>`，运行时类型仍用展开后的那个。
+  风险是「类型相等」的判断会多一层（`UserId` 与 `Long` 是否算同一类型），语义要写进 `types` 页再动。
+- **自动聚合模块注册表**：靠 Gradle 依赖关系生成一个汇总 registry。技术上可行，但要处理 KMP 每个目标的
+  依赖变体、以及聚合符号在消费模块里的可见性；现在显式 `KmpReflection.register(DemoReflection)` 只有
+  一行，收益不抵复杂度。暂不做。
+
+### 明确不做（沿用现状，不再评估）
+
+运行时任意类加载 / 任意 classpath 扫描 / 动态生成任意代理类 / 修改类结构 / 运行时取泛型实参 /
+访问 private 成员 / 反射函数值 / 运行时新增资源。前六条是平台或生成代码的限制，后两条与「声明模型」
+这个前提不符：函数值不是声明，资源是编译期内联的。
