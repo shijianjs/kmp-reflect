@@ -17,6 +17,8 @@ import io.github.shijianjs.ktjs.docusaurus.plugins.themeclassic.ThemeClassicOpti
 import io.github.shijianjs.ktjs.docusaurus.presets.BlogOptionsOrFalse
 import io.github.shijianjs.ktjs.docusaurus.presets.DocsOptionsOrFalse
 import io.github.shijianjs.ktjs.docusaurus.presets.classicPreset
+import io.github.shijianjs.ktjs.docusaurus.sidebars.SidebarCategoryLink
+import io.github.shijianjs.ktjs.docusaurus.sidebars.SidebarCategoryLinkTypes
 import io.github.shijianjs.ktjs.docusaurus.sidebars.SidebarItem
 import io.github.shijianjs.ktjs.docusaurus.sidebars.SidebarItemTypes
 import io.github.shijianjs.ktjs.docusaurus.sidebars.SidebarsConfig
@@ -277,14 +279,22 @@ fun sidebars(): SidebarsConfig = unsafeJso<Sidebars> {
         },
         // The refusal list is its own section: it is read after the guide, and each page answers a
         // different kind of question, so they do not belong on one page.
+        //
+        // The category label links to the index Docusaurus generates (`generatedIndex`), not to a
+        // hand-written `index.md`: a directory page is a list of its children, and keeping one as a doc
+        // means the list and the prose drift apart.
         unsafeJso {
             type = SidebarItemTypes.category
             label = "Limitations"
             collapsed = false
+            link = unsafeJso<SidebarCategoryLink> {
+                type = SidebarCategoryLinkTypes.generatedIndex
+                slug = "category/limitations"
+            }
             items = arrayOf(
                 unsafeJso {
                     type = SidebarItemTypes.doc
-                    id = "guide/limitations/index"
+                    id = "guide/limitations/overview"
                 },
                 unsafeJso {
                     type = SidebarItemTypes.doc

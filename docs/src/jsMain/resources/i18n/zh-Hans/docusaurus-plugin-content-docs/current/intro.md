@@ -56,6 +56,6 @@ Kotlin/Native。见[平台](guide/platforms.md)。
 - [开始使用](guide/getting-started.md) —— 配置 Gradle 并反射第一个类。
 - [元数据](guide/metadata.md) —— `KmpClass` 暴露了什么。
 - [动态代理](guide/proxy.md)、[内联资源](guide/resources.md)。
-- [平台](guide/platforms.md) 与 [限制](guide/limitations/index.md) —— 哪些目标支持到什么程度。
+- [平台](guide/platforms.md) 与 [限制](guide/limitations/overview.md) —— 哪些目标支持到什么程度。
 - [demo](https://shijianjs.github.io/kmp-reflect/demo/) 在真实浏览器里跑这些元数据，
   [API 文档](https://shijianjs.github.io/kmp-reflect/api/) 由 Dokka 生成。
