@@ -5,7 +5,10 @@ import io.github.shijianjs.kmp.reflect.KmpFunction
 import io.github.shijianjs.kmp.reflect.KmpReflectException
 import io.github.shijianjs.kmp.reflect.KmpReflection
 import io.github.shijianjs.kmp.reflect.KmpTypeRef
-import io.github.shijianjs.kmp.reflect.demo.demoModule
+import io.github.shijianjs.kmp.reflect.demo.DemoReflection
+import io.github.shijianjs.kmp.reflect.demo.framework.FeignClient
+import io.github.shijianjs.kmp.reflect.demo.framework.RequestSpec
+import io.github.shijianjs.kmp.reflect.demo.framework.feign
 import io.github.shijianjs.kmp.reflect.demo.model.Greeter
 import io.github.shijianjs.kmp.reflect.proxy.KmpProxy
 import io.ktor.client.HttpClient
@@ -36,7 +39,7 @@ class FeignClientTest {
     @BeforeTest
     fun register() {
         KmpReflection.clear()
-        KmpReflection.register(demoModule())
+        KmpReflection.register(DemoReflection)
     }
 
     /** Records every request the mock engine sees, so a test can assert on it. */
@@ -58,7 +61,7 @@ class FeignClientTest {
     @Test
     fun `path and query annotations become the request url`() = runTest {
         val recorder = Recorder()
-        val api = demoApi(recorder.client, "http://api.test")
+        val api = feign<DemoApi>(recorder.client, "http://api.test")
 
         assertEquals("""{"echo":"/users/7"}""", api.user(7, verbose = true))
 
@@ -71,7 +74,7 @@ class FeignClientTest {
     fun `a trailing default is applied at the call site`() = runTest {
         val recorder = Recorder()
 
-        demoApi(recorder.client, "http://api.test").user(42)
+        feign<DemoApi>(recorder.client, "http://api.test").user(42)
 
         // The proxy override declares no defaults; the interface's default fills the argument in
         // before the call reaches it.
@@ -82,7 +85,7 @@ class FeignClientTest {
     fun `body and header annotations reach the request`() = runTest {
         val recorder = Recorder()
 
-        demoApi(recorder.client, "http://api.test").create("""{"name":"ada"}""", "trace-1")
+        feign<DemoApi>(recorder.client, "http://api.test").create("""{"name":"ada"}""", "trace-1")
 
         val request = recorder.requests.single()
         assertEquals(HttpMethod.Post, request.method)

@@ -48,13 +48,17 @@ include(":kmp-reflect-core")
 // the Kotlin compiler on the build machine, never on the target platform.
 include(":kmp-reflect-ksp")
 
-// The business annotations the demo's classes are opted in with. A separate module on purpose: it is
-// the "framework ships `@Api`, the application uses it" arrangement, and the only way to prove that a
-// marker annotation from a dependency still opts classes in.
-include(":demo-annotations")
+// The framework half of the demo: opt-in markers, HTTP annotations, the Feign-style client. A separate
+// module on purpose — it is the "library ships `@Api`, the application uses it" arrangement, and the
+// only way to prove that a marker annotation from a dependency still opts classes in.
+include(":demo-framework")
 
-// The demo page, published under /demo/ of the Pages site. Not a published module. It applies KSP
-// itself, so it doubles as the integration test for both the JVM and the JS target.
+// The application half: the reflected classes, interfaces and inlined resources. The only demo module
+// that applies KSP, so the generated registry is an ordinary public symbol for `demo`.
+include(":demo-app")
+
+// The demo page, published under /demo/ of the Pages site. Not a published module: it presents
+// `demo-app`'s metadata and hosts both test suites (the per-target assertions and the browser e2e).
 include(":demo")
 
 // The documentation site: Kotlin configuration plus Markdown, assembled by the ktjs-docusaurus

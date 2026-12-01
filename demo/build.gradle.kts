@@ -3,8 +3,6 @@ import org.jetbrains.kotlin.konan.target.HostManager
 
 plugins {
     kotlin("multiplatform")
-    id("com.google.devtools.ksp")
-    id("io.github.shijianjs.kmp-reflect")
 }
 
 // The demo shell (`ktjs-demo-kit`) is built from Vaadin's published wrapper, which ships the
@@ -97,13 +95,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            api(project(":kmp-reflect-core"))
-            // The marker the demo's classes are opted in with. A separate module so the demo proves
-            // that an annotation shipped by a dependency still opts classes in.
-            api(project(":demo-annotations"))
-            // The `rest` package is a Feign-style client built on the proxy: the intercepting layer
-            // is this library, the HTTP stack is Ktor, which exists on every target here.
-            implementation(libs.ktor.client.core)
+            // The reflected model and the registry live in `demo-app`; this module only presents them.
+            api(project(":demo-app"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
@@ -163,20 +156,6 @@ listOf("jvmTestCompileClasspath", "jvmTestRuntimeClasspath").forEach { configura
                 ?.let { select(it) }
         }
     }
-}
-
-// The plugin adds the processor to every target's KSP configuration (JVM, JS, Wasm, and the host's
-// native target alike) and forwards these options, so nothing target-specific is written here.
-kmpReflect {
-    // The module object the demo registers at start-up.
-    registry.set("io.github.shijianjs.kmp.reflect.demo:DemoReflection")
-    module.set("demo")
-    // Resource directories are read at compile time, not packaged: the content is inlined. The plugin
-    // also declares them as KSP task inputs, so editing a resource reruns processing.
-    resources.from(layout.projectDirectory.dir("data"))
-    // This build compiles the processor itself; a consumer leaves it unset and resolves the released
-    // artifact at the plugin's own version.
-    processorProject.set(":kmp-reflect-ksp")
 }
 
 // ---------------------------------------------------------------------------------------------

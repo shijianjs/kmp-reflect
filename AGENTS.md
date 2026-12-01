@@ -11,14 +11,15 @@
 | `kmp-reflect-core/` | 运行时（`commonMain`）：`KmpClass`、`KmpClasses`、`KmpReflection`、`proxy/`、`resource/`。发布。 |
 | `kmp-reflect-ksp/` | KSP 处理器（纯 JVM）：`KmpReflectProcessor` + `Model`/`SymbolConverter` + 三个 `*Writer`。发布。 |
 | `gradle/kmp-reflect-gradle-plugin/` | Gradle 插件（included build，独立构建）：按目标注册处理器、转发 `kmp.reflect.*` 选项、把资源目录声明成 KSP 任务输入。发布。 |
-| `demo-annotations/` | demo 用的业务标记注解（`@Api` / `@RemoteApi`）。单独成模块是为了证明「jar 里的标记注解也能入选」——同模块里定义就测不出跨模块那条路径。不发布。 |
-| `demo/` | KMP（jvm + js executable）示例页面，同时是各目标的端到端测试。`rest/` 是 Feign 风格的 Ktor 客户端示例（注解 + 代理 + handler）：`commonTest` 用 MockEngine 在四个后端跑，`src/serverTest` 起真 Ktor server 跑端到端，该目录编进 `jvmTest`、`wasmJsTest` 与宿主 native 测试（浏览器没有 server engine）。不发布。 |
+| `demo-framework/` | 「框架」半边：业务标记注解（`@Api` / `@RemoteApi`）、HTTP 注解（`@GET` / `@Path` …）、`RequestSpec`、`FeignClient` 与 `feign<T>()`。**不含业务类型**，也不跑 KSP；单独成模块既是为了证明「jar 里的标记注解也能入选」，也是为了让业务侧只依赖它而不依赖 core 的实现细节。不发布。 |
+| `demo-app/` | 「业务」半边：被反射的类与接口（`model/`、`rest/DemoApi`）和内联资源（`data/`）。**唯一应用 KSP 与反射插件的 demo 模块**，生成的 `DemoReflection` 是 `demo` 眼里的普通依赖符号（不再需要 expect/actual 桥）。不发布。 |
+| `demo/` | 演示页面（jvm + js executable）与两套测试，不再跑 KSP。`commonTest` 用 MockEngine 在四个后端断言请求构造，`src/serverTest` 起真 Ktor server 跑端到端（编进 `jvmTest`、`wasmJsTest` 与宿主 native 测试；浏览器没有 server engine）。不发布。 |
 | `docs/` | Docusaurus 站点（Kotlin 写配置 + Markdown）。不发布。 |
 
-`settings.gradle.kts` include 了 `:kmp-reflect-core`、`:kmp-reflect-ksp`、`:demo-annotations`、`:demo`、`:docs`
-五个子工程，
+`settings.gradle.kts` include 了 `:kmp-reflect-core`、`:kmp-reflect-ksp`、`:demo-framework`、`:demo-app`、
+`:demo`、`:docs` 六个子工程，
 另在 `pluginManagement` 里 `includeBuild("gradle/kmp-reflect-gradle-plugin")`——它在独立构建里才能被
-`:demo` 以 `id("io.github.shijianjs.kmp-reflect")` 应用。缺子工程会让 `pagesSite`、CI 失败；插件构建的
+`:demo-app` 以 `id("io.github.shijianjs.kmp-reflect")` 应用。缺子工程会让 `pagesSite`、CI 失败；插件构建的
 版本来自根 `gradle.properties`（读文件，不读 `version` 对象）。
 
 ## 常用命令
@@ -138,11 +139,11 @@ $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright/"
   （`KmpClasses.byName(...)` 等）。reified 入口（`of<T>()`、`annotatedWith<A>()`、`implementing(K::class)`）
   先比元数据里记下的 `KClass` 身份、再比名字，四个后端都能答；JS/Wasm 上没有名字可索引，`of(KClass)`
   得先把全部元数据建出来，这是唯一真实代价。
-- **KSP 生成物只进各目标的 main 源集，不进 `commonMain`**：`commonTest` 里直接写 `DemoReflection` 这类生成名，
-  Gradle 编得过（测试编译会带上本目标的 main 输出），IDE 按「common 视图」解析却标红。demo 用 `Registry.kt`
-  的 `internal expect fun demoModule()` 桥接，`actual` 必须放在**具体目标**的 main 源集（`jvmMain` /
-  `jsMain` / `wasmJsMain` / `mingwX64Main` / `linuxX64Main` / `macosArm64Main`）——`nativeMain` 先于目标源集
-  编译，看不到目标里生成的 `DemoReflection`。测试和 demo 页面一律走 `demoModule()`。
+- **KSP 生成物只进各目标的 main 源集，不进 `commonMain`**：如果在**同一个模块**的 `commonTest` 里直接写
+  `DemoReflection` 这类生成名，Gradle 编得过（测试编译带上本目标的 main 输出），IDE 按「common 视图」解析
+  却标红。现在的做法是让生成方单独成模块（`demo-app` 跑 KSP），`demo` 把 `DemoReflection` 当普通依赖符号用，
+  编译与 IDE 都成立。若哪天把注册表挪回与测试同模块，就要重新用 expect/actual 桥，且 `actual` 必须放在
+  **具体目标**的 main 源集——`nativeMain` 先于目标源集编译，看不到目标里生成的对象。
 - **Kotlin/Native 不允许测试函数名里出现 `,`、`'` 等特殊字符**（`Name contains illegal characters`）。
   `commonTest` 的方法名必须全平台可编译，所以别用标点，用空格分词。
 - KotlinPoet 的 `%M` 渲染枚举常量会出乱码，用 `%T.%L`。
@@ -151,6 +152,10 @@ $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright/"
   `kotlin-test-framework-impl` capability 上冲突；demo 的 `build.gradle.kts` 里用
   `capabilitiesResolution` 指定 JVM 侧选 junit5，别删那段。
 - Wasm 目标有自己的 npm 锁：`kotlin-js-store/wasm/package-lock.json`，加 Wasm 依赖时要一起刷新并提交。
+- **新增或删除 Gradle 子工程同样会让两份 npm 锁失效**：生成的 `package.json` 里 workspaces 列表参与校验，
+  `kotlinStorePackageLock` 直接报 `Lock file was changed`。先
+  `$env:npm_config_registry = "https://registry.npmjs.org/"`，再跑 `kotlinUpgradePackageLock` 与
+  `kotlinWasmUpgradePackageLock`，两份一起提交。
 
 ## 长期任务
 

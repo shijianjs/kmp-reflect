@@ -51,7 +51,7 @@ class ReflectionTest {
     @BeforeTest
     fun register() {
         KmpReflection.clear()
-        KmpReflection.register(demoModule())
+        KmpReflection.register(DemoReflection)
     }
 
     @Test
@@ -113,8 +113,8 @@ class ReflectionTest {
         // registered; neither annotation is.
         assertNotNull(KmpClasses.byNameOrNull("$model.AsyncGreeter"))
         assertNotNull(KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.rest.DemoApi"))
-        assertNull(KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.annotations.Api"))
-        assertNull(KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.annotations.RemoteApi"))
+        assertNull(KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.framework.Api"))
+        assertNull(KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.framework.RemoteApi"))
     }
 
     @Test

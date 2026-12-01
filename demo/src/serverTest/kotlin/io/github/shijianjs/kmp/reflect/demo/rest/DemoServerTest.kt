@@ -1,7 +1,8 @@
 package io.github.shijianjs.kmp.reflect.demo.rest
 
 import io.github.shijianjs.kmp.reflect.KmpReflection
-import io.github.shijianjs.kmp.reflect.demo.demoModule
+import io.github.shijianjs.kmp.reflect.demo.DemoReflection
+import io.github.shijianjs.kmp.reflect.demo.framework.feign
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO as ClientCio
 import io.ktor.http.ContentType
@@ -32,7 +33,7 @@ class DemoServerTest {
     @Test
     fun `the proxied interface talks to a real server`() = runTest {
         KmpReflection.clear()
-        KmpReflection.register(demoModule())
+        KmpReflection.register(DemoReflection)
 
         val server = embeddedServer(ServerCio, port = 0, host = "127.0.0.1") {
             routing {
@@ -58,7 +59,7 @@ class DemoServerTest {
         try {
             // `port = 0` asks the OS for a free port; the resolved connector is the only place it shows.
             val port = server.engine.resolvedConnectors().first().port
-            val api = demoApi(HttpClient(ClientCio), "http://127.0.0.1:$port")
+            val api = feign<DemoApi>(HttpClient(ClientCio), "http://127.0.0.1:$port")
 
             assertEquals("ok", api.health())
             // The trailing default travels as an argument: the proxy override has no defaults of its own.

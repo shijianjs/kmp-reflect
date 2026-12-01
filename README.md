@@ -29,7 +29,9 @@ describes is an inlined Kotlin call generated next to the class it belongs to.
 | [kmp-reflect-core](kmp-reflect-core) | yes | The runtime: `KmpClass`, `KmpClasses`, proxies, resources. `commonMain` only. |
 | [kmp-reflect-ksp](kmp-reflect-ksp) | yes | The KSP processor: reads sources, writes metadata and module objects. Plain JVM. |
 | [kmp-reflect-gradle-plugin](gradle/kmp-reflect-gradle-plugin) | yes | Gradle plugin: registers the processor on every target and forwards the options. |
-| [demo](demo) | no | Browser demo, and the integration test for both targets. |
+| [demo-framework](demo-framework) | no | Framework half of the demo: markers, HTTP annotations, the Feign-style client. No business types, no KSP. |
+| [demo-app](demo-app) | no | Application half: the reflected classes and resources. The only demo module that runs KSP. |
+| [demo](demo) | no | Browser demo plus both test suites; consumes `demo-app`'s generated registry as an ordinary dependency. |
 | [docs](docs) | no | Docusaurus site: `/`, `/demo/` and `/api/` on GitHub Pages. |
 
 ## Usage

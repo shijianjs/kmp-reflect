@@ -21,8 +21,8 @@
 
 | 状态 | 数量 |
 |---|---:|
-| 总计 | 16 |
-| 已完成 | 15 |
+| 总计 | 17 |
+| 已完成 | 16 |
 | 明确不做 | 1 |
 | 待完成 | 0 |
 
@@ -353,7 +353,7 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
 `[style]` 只有 `BODY`、页面 shadow 2 份、两个 `<vaadin-button>` background `rgb(37, 99, 235)`、状态行
 `Clicks: 0`），切语言后就地变成「1. 被封装出来的元素 / 点击次数: 0 / EN」，无 console error、无失败请求。
 
-### S. v0.2 审查修正（16，2026-11-22 追加）
+### S. v0.2 审查修正（17，2026-11-22 追加）
 
 来源：2026-11-22 对项目代码的一轮审查（另一 AI 的评价 + 逐条核对源码）。核对结论：确认真问题 6 项，
 已覆盖 1 项（`KmpTypeRef` 早已保留 `arguments` / `variance` / star / type parameter，运行时只用于
@@ -448,7 +448,8 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
 - 105 **`commonTest` 引用生成注册表的 IDE 修复**：`DemoReflection` 只生成在各目标的 main 源集，`commonTest`
   直接引用时 Gradle 编得过、IDE 标红。新增 `internal expect fun demoModule()`（`commonMain`）与按目标的
   actual，测试与 demo 页面一律走它；`nativeMain` 先于目标源集编译、看不到目标里生成的 `DemoReflection`，
-  所以 native 的 actual 按宿主放在 `mingwX64Main` / `linuxX64Main` / `macosArm64Main`。
+  所以 native 的 actual 按宿主放在 `mingwX64Main` / `linuxX64Main` / `macosArm64Main`。（第 108 项把注册表
+  移到独立模块后，这层桥连同六个 actual 已删除——模块边界本身就解决了同一个问题。）
 - 106 **业务注解当作入口（Spring `@Component` 式传播）**：`@KmpReflect` 的 `@Target` 增加
   `ANNOTATION_CLASS`；`collectDeclarations` 改成**从每个源类的注解出发**反查注解声明（`markerOf` 递归 +
   按注解全名缓存 + `visiting` 防环），而不是按注解名调 `getSymbolsWithAnnotation`。标记注解本身不反射；
@@ -456,8 +457,13 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
   `@Api`）立刻用上：`AsyncGreeter` 一层、`DemoApi` 两层，Feign 示例里不再出现 `@KmpReflect`。
 - 107 **标记注解可来自依赖**：先按 BFS + `getSymbolsWithAnnotation` 实现，实测把注解放进
   `kmp-reflect-core` 后 `AsyncGreeter` 不再入选（注册数 19 → 18）——该 API 只回答当前编译单元的符号。
-  改成 106 的「从声明出发」后同一实验通过，于是新建 `demo-annotations` 模块把 `@Api` / `@RemoteApi` 挪出去，
-  让这条路径有测试守着（同模块内定义测不出跨模块那条路）。
+  改成 106 的「从声明出发」后同一实验通过，于是把 `@Api` / `@RemoteApi` 挪进独立模块，让这条路径有测试守着
+  （同模块内定义测不出跨模块那条路）；该模块在第 108 项并入 `demo-framework`。
+- 108 **demo 拆成框架 / 业务 / 展示三个模块**：`demo-framework`（标记注解 + HTTP 注解 + `RequestSpec` +
+  `FeignClient` + `feign<T>()`，不含业务类型、不跑 KSP）、`demo-app`（被反射的 `model/`、`rest/DemoApi`
+  与 `data/` 资源，唯一应用 KSP 的 demo 模块）、`demo`（页面 + `commonTest` + `serverTest`，不再跑 KSP）。
+  `DemoReflection` 因此成了 `demo` 眼里的普通依赖符号，105 的 `demoModule()` expect/actual 桥与六个 actual
+  全部删除。新增子工程后两份 npm 锁重新刷新。
 
 验证（102）：`:kmp-reflect-ksp:test` 4 条用例全绿（`logo.png` → `image/png`、`report.docx` → 对应
 OpenXML 类型、`Main.kt` → `text/x-kotlin`、未知扩展名与无扩展名回落 octet-stream）。demo 的资源断言

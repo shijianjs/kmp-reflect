@@ -28,7 +28,9 @@ personClass.function("greet", 1)?.invoke(instance, "Hello")   // "Hello, Ada!"
 | [kmp-reflect-core](kmp-reflect-core) | 是 | 运行时：`KmpClass`、`KmpClasses`、代理、资源，全部在 `commonMain`。 |
 | [kmp-reflect-ksp](kmp-reflect-ksp) | 是 | KSP 处理器：读源码，写元数据与模块对象。纯 JVM。 |
 | [kmp-reflect-gradle-plugin](gradle/kmp-reflect-gradle-plugin) | 是 | Gradle 插件：给每个目标注册处理器并转发选项。 |
-| [demo](demo) | 否 | 浏览器 demo，同时是两个目标的集成测试。 |
+| [demo-framework](demo-framework) | 否 | demo 的框架半边：标记注解、HTTP 注解、Feign 风格客户端。不含业务类型，不跑 KSP。 |
+| [demo-app](demo-app) | 否 | 业务半边：被反射的类与资源，唯一跑 KSP 的 demo 模块。 |
+| [demo](demo) | 否 | 浏览器 demo 与两套测试；把 `demo-app` 生成的注册表当普通依赖使用。 |
 | [docs](docs) | 否 | Docusaurus 站点：在 GitHub Pages 上提供 `/`、`/demo/`、`/api/`。 |
 
 ## 使用
