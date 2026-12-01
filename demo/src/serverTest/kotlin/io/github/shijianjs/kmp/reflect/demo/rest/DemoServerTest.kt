@@ -1,7 +1,7 @@
 package io.github.shijianjs.kmp.reflect.demo.rest
 
 import io.github.shijianjs.kmp.reflect.KmpReflection
-import io.github.shijianjs.kmp.reflect.demo.DemoReflection
+import io.github.shijianjs.kmp.reflect.demo.demoModule
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO as ClientCio
 import io.ktor.http.ContentType
@@ -32,7 +32,7 @@ class DemoServerTest {
     @Test
     fun `the proxied interface talks to a real server`() = runTest {
         KmpReflection.clear()
-        KmpReflection.register(DemoReflection)
+        KmpReflection.register(demoModule())
 
         val server = embeddedServer(ServerCio, port = 0, host = "127.0.0.1") {
             routing {

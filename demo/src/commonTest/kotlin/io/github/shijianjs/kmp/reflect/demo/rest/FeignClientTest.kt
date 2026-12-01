@@ -5,7 +5,7 @@ import io.github.shijianjs.kmp.reflect.KmpFunction
 import io.github.shijianjs.kmp.reflect.KmpReflectException
 import io.github.shijianjs.kmp.reflect.KmpReflection
 import io.github.shijianjs.kmp.reflect.KmpTypeRef
-import io.github.shijianjs.kmp.reflect.demo.DemoReflection
+import io.github.shijianjs.kmp.reflect.demo.demoModule
 import io.github.shijianjs.kmp.reflect.demo.model.Greeter
 import io.github.shijianjs.kmp.reflect.proxy.KmpProxy
 import io.ktor.client.HttpClient
@@ -36,7 +36,7 @@ class FeignClientTest {
     @BeforeTest
     fun register() {
         KmpReflection.clear()
-        KmpReflection.register(DemoReflection)
+        KmpReflection.register(demoModule())
     }
 
     /** Records every request the mock engine sees, so a test can assert on it. */

@@ -28,7 +28,7 @@ import io.github.shijianjs.ktjs.dom.element.invoke
  */
 @Suppress("UNUSED_EXPRESSION")
 public fun main() {
-    KmpReflection.register(DemoReflection)
+    KmpReflection.register(demoModule())
 
     // Reading `NAME` is what registers the tag: the companion's `init` defines it on first read, and
     // the browser upgrades the element the page already spells.

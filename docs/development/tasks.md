@@ -21,8 +21,8 @@
 
 | 状态 | 数量 |
 |---|---:|
-| 总计 | 13 |
-| 已完成 | 12 |
+| 总计 | 14 |
+| 已完成 | 13 |
 | 明确不做 | 1 |
 | 待完成 | 0 |
 
@@ -353,7 +353,7 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
 `[style]` 只有 `BODY`、页面 shadow 2 份、两个 `<vaadin-button>` background `rgb(37, 99, 235)`、状态行
 `Clicks: 0`），切语言后就地变成「1. 被封装出来的元素 / 点击次数: 0 / EN」，无 console error、无失败请求。
 
-### S. v0.2 审查修正（13，2026-11-22 追加）
+### S. v0.2 审查修正（14，2026-11-22 追加）
 
 来源：2026-11-22 对项目代码的一轮审查（另一 AI 的评价 + 逐条核对源码）。核对结论：确认真问题 6 项，
 已覆盖 1 项（`KmpTypeRef` 早已保留 `arguments` / `variance` / star / type parameter，运行时只用于
@@ -444,6 +444,11 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
 `KClass` 命中（元数据里故意写成对不上的 `com.example.Marked`，只有身份能连上）与 `implementing` 同时按
 父类型身份（`CharSequence`）和自身身份（`StringBuilder`）命中；demo 把原先只能按名字的断言改成两版必须
 一致，并补 `implementing(KmpReflectable::class)` 只返回 `Toolbox`。
+
+- 105 **`commonTest` 引用生成注册表的 IDE 修复**：`DemoReflection` 只生成在各目标的 main 源集，`commonTest`
+  直接引用时 Gradle 编得过、IDE 标红。新增 `internal expect fun demoModule()`（`commonMain`）与按目标的
+  actual，测试与 demo 页面一律走它；`nativeMain` 先于目标源集编译、看不到目标里生成的 `DemoReflection`，
+  所以 native 的 actual 按宿主放在 `mingwX64Main` / `linuxX64Main` / `macosArm64Main`。
 
 验证（102）：`:kmp-reflect-ksp:test` 4 条用例全绿（`logo.png` → `image/png`、`report.docx` → 对应
 OpenXML 类型、`Main.kt` → `text/x-kotlin`、未知扩展名与无扩展名回落 octet-stream）。demo 的资源断言

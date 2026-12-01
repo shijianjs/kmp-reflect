@@ -136,6 +136,11 @@ $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright/"
   （`KmpClasses.byName(...)` 等）。reified 入口（`of<T>()`、`annotatedWith<A>()`、`implementing(K::class)`）
   先比元数据里记下的 `KClass` 身份、再比名字，四个后端都能答；JS/Wasm 上没有名字可索引，`of(KClass)`
   得先把全部元数据建出来，这是唯一真实代价。
+- **KSP 生成物只进各目标的 main 源集，不进 `commonMain`**：`commonTest` 里直接写 `DemoReflection` 这类生成名，
+  Gradle 编得过（测试编译会带上本目标的 main 输出），IDE 按「common 视图」解析却标红。demo 用 `Registry.kt`
+  的 `internal expect fun demoModule()` 桥接，`actual` 必须放在**具体目标**的 main 源集（`jvmMain` /
+  `jsMain` / `wasmJsMain` / `mingwX64Main` / `linuxX64Main` / `macosArm64Main`）——`nativeMain` 先于目标源集
+  编译，看不到目标里生成的 `DemoReflection`。测试和 demo 页面一律走 `demoModule()`。
 - **Kotlin/Native 不允许测试函数名里出现 `,`、`'` 等特殊字符**（`Name contains illegal characters`）。
   `commonTest` 的方法名必须全平台可编译，所以别用标点，用空格分词。
 - KotlinPoet 的 `%M` 渲染枚举常量会出乱码，用 `%T.%L`。

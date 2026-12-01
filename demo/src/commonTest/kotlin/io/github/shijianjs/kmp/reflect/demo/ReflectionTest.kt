@@ -51,7 +51,7 @@ class ReflectionTest {
     @BeforeTest
     fun register() {
         KmpReflection.clear()
-        KmpReflection.register(DemoReflection)
+        KmpReflection.register(demoModule())
     }
 
     @Test
