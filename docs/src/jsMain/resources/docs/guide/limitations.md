@@ -62,11 +62,13 @@ flowchart TD
 
 ## Platforms
 
-- **Reified lookups depend on what the backend knows about `KClass`.** The JVM exposes qualified names, so
-  `KmpClasses.of<T>()`, `annotatedWith<A>()` and `implementing(K::class)` are exact there. Kotlin/Native
-  exposes simple names only, so those three match by simple name; Kotlin/JS and Kotlin/Wasm expose no
-  names at all, so they resolve by identity or return empty. Metadata always carries the qualified name:
-  use the string overloads (`byName`, `annotatedWith(name)`, `implementing(name)`) when it matters.
+- **Reified lookups compare identity first, names second.** `KmpClasses.of<T>()`, `annotatedWith<A>()` and
+  `implementing(K::class)` resolve on every backend, because the generated metadata records each class's
+  `KClass`. A name only adds precision: Kotlin/Native exposes simple names, so two same-named classes can
+  collide there; Kotlin/JS and Kotlin/Wasm expose none, so those lookups compare identity alone and
+  `of(KClass)` has to build every class before it can compare. Metadata always carries the qualified
+  name — use the string overloads (`byName`, `annotatedWith(name)`, `implementing(name)`) when you are
+  starting from a name.
 - **A native target is declared per build host.** This repository builds one native target that the
   host can link and run (`mingwX64`, `linuxX64` or the Apple ones). Consuming a published klib for
   another native target works; building one requires a matching host.

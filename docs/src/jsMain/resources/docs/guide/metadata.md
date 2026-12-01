@@ -130,8 +130,9 @@ instance, a `KmpAnnotation`, or a `List<Any?>` for array members. A value the ge
 silently dropped.
 
 Two scans build on that: `KmpClasses.annotatedWith(qualifiedName)` — or the reified
-`annotatedWith<A>()` on the JVM — and `KmpClasses.implementing(qualifiedName)`, which walks the
-supertype chain of registered classes, including supertypes that were never reflected.
+`annotatedWith<A>()`, which compares the annotation's `KClass` — and `KmpClasses.implementing(qualifiedName)`,
+which walks the supertype chain of registered classes, including supertypes that were never reflected.
+Both also take a `KClass`: identity is compared first, the name second.
 
 ## Which classes are visible
 

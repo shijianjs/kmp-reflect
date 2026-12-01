@@ -121,9 +121,9 @@ record.annotation("nested")    // KmpAnnotation?
 数组实参则是 `List<Any?>`。生成器无法表达的值（例如无符号字面量）记为 `null` 并给出编译警告，不会被
 静默丢弃。
 
-在此基础上提供两种扫描：`KmpClasses.annotatedWith(qualifiedName)`（JVM 上还有 reified 版
-`annotatedWith<A>()`）与 `KmpClasses.implementing(qualifiedName)` —— 后者沿已注册类的父类型链上溯，
-未参与反射的父类型也能按名字匹配。
+在此基础上提供两种扫描：`KmpClasses.annotatedWith(qualifiedName)`（reified 版 `annotatedWith<A>()` 比较
+注解的 `KClass`）与 `KmpClasses.implementing(qualifiedName)` —— 后者沿已注册类的父类型链上溯，未参与反射的
+父类型也能按名字匹配。两者都有接受 `KClass` 的重载：先比身份，再比名字。
 
 ## 哪些类可见
 

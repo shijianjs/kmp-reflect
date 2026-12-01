@@ -48,11 +48,11 @@ flowchart TD
 
 ## 平台
 
-- **reified 查找的效果取决于后端能提供多少 `KClass` 信息。** JVM 暴露全限定名，所以
-  `KmpClasses.of<T>()`、`annotatedWith<A>()`、`implementing(K::class)` 在那里是精确的。Kotlin/Native
-  只有简单名，这三个方法按简单名匹配；Kotlin/JS 与 Kotlin/Wasm 完全没有名字，于是按身份解析或返回空。
-  元数据里始终带全限定名：需要精确时用字符串重载（`byName`、`annotatedWith(name)`、
-  `implementing(name)`）。
+- **reified 查找先比身份、再比名字。** `KmpClasses.of<T>()`、`annotatedWith<A>()`、`implementing(K::class)`
+  在四个后端都能答，因为生成的元数据里记着每个类的 `KClass`。名字只负责精确：Kotlin/Native 只有简单名，
+  同名的两个类在那里可能撞上；Kotlin/JS 与 Kotlin/Wasm 完全没有名字，这几个查找只比身份，`of(KClass)`
+  得先把所有类建出来才能比较。元数据里始终带全限定名：手上有名字时用字符串重载（`byName`、
+  `annotatedWith(name)`、`implementing(name)`）。
 - **native 目标按构建宿主声明。** 本仓库只构建宿主能链接、能运行的那一个 native 目标（`mingwX64`、
   `linuxX64` 或 Apple 的那些）。消费别人发布的其它 native 目标 klib 没问题；自己构建则需要匹配的宿主。
 - **Android 由 JVM 产物覆盖。** 目前没有 `androidTarget` 发布：Android 应用消费 JVM 变体，这也是运行库

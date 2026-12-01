@@ -4,12 +4,14 @@ import io.github.shijianjs.kmp.reflect.KmpClasses
 import io.github.shijianjs.kmp.reflect.KmpKind
 import io.github.shijianjs.kmp.reflect.KmpModifier
 import io.github.shijianjs.kmp.reflect.KmpReflectException
+import io.github.shijianjs.kmp.reflect.KmpReflectable
 import io.github.shijianjs.kmp.reflect.KmpReflection
 import io.github.shijianjs.kmp.reflect.KmpVisibility
 import io.github.shijianjs.kmp.reflect.demo.model.Box
 import io.github.shijianjs.kmp.reflect.demo.model.Calculator
 import io.github.shijianjs.kmp.reflect.demo.model.Formatter
 import io.github.shijianjs.kmp.reflect.demo.model.Greeter
+import io.github.shijianjs.kmp.reflect.demo.model.KmpRecord
 import io.github.shijianjs.kmp.reflect.demo.model.Library
 import io.github.shijianjs.kmp.reflect.demo.model.Machine
 import io.github.shijianjs.kmp.reflect.demo.model.Meters
@@ -121,6 +123,12 @@ class ReflectionTest {
             setOf("$model.Person", "$model.Library.Shelf", "$model.Shape"),
             annotated.map { it.qualifiedName }.toSet(),
         )
+        // The reified overload compares the annotation's `KClass`, which is what the generated
+        // metadata records, so it answers on the backends that expose no class names.
+        assertEquals(
+            annotated.map { it.qualifiedName },
+            KmpClasses.annotatedWith<KmpRecord>().map { it.qualifiedName },
+        )
         val person = KmpClasses.byName("$model.Person")
         val annotation = assertNotNull(person.annotation("$model.KmpRecord"))
         assertEquals("person", annotation.string("name"))
@@ -144,9 +152,16 @@ class ReflectionTest {
         assertEquals(KmpKind.OBJECT, toolbox.kind)
         assertEquals("hello from the marker interface", toolbox.function("hello", 0)?.invoke(toolbox.objectInstance))
         assertEquals("1.0", toolbox.property("VERSION")?.get(toolbox.objectInstance))
-        // By name rather than by reified type: Kotlin/JS and Kotlin/Wasm expose no runtime names, so
-        // the `KClass` overload answers an empty list there. `docs/guide/platforms.md` says so.
-        assertTrue(KmpClasses.implementing("$model.Toolbox").any { it.qualifiedName == "$model.Toolbox" })
+        // Both overloads have to agree on every backend: the `KClass` one matches the runtime class
+        // the processor recorded, which is what answers where the platform keeps no names.
+        assertEquals(
+            KmpClasses.implementing("$model.Toolbox").map { it.qualifiedName },
+            KmpClasses.implementing(Toolbox::class).map { it.qualifiedName },
+        )
+        assertEquals(
+            listOf("$model.Toolbox"),
+            KmpClasses.implementing(KmpReflectable::class).map { it.qualifiedName },
+        )
     }
 
     @Test

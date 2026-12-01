@@ -24,3 +24,10 @@ internal fun kmpReflectiveName(type: KClass<*>): String? = KmpPlatformQualifiedN
 @PublishedApi
 internal fun KmpTypeRef.matches(type: KClass<*>, name: String?): Boolean =
     runtimeKClass == type || (name != null && (qualifiedName == name || simpleName == name))
+
+/**
+ * [matches] for a scan that may have no runtime class to compare against, which is what
+ * [KmpClasses.implementing] has when it walks a supertype chain by name alone.
+ */
+internal fun KmpTypeRef.matchesAny(type: KClass<*>?, name: String?): Boolean =
+    if (type == null) name != null && (qualifiedName == name || simpleName == name) else matches(type, name)

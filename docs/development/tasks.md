@@ -21,8 +21,8 @@
 
 | 状态 | 数量 |
 |---|---:|
-| 总计 | 9 |
-| 已完成 | 8 |
+| 总计 | 10 |
+| 已完成 | 9 |
 | 明确不做 | 1 |
 | 待完成 | 0 |
 
@@ -353,7 +353,7 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
 `[style]` 只有 `BODY`、页面 shadow 2 份、两个 `<vaadin-button>` background `rgb(37, 99, 235)`、状态行
 `Clicks: 0`），切语言后就地变成「1. 被封装出来的元素 / 点击次数: 0 / EN」，无 console error、无失败请求。
 
-### S. v0.2 审查修正（9，2026-11-22 追加）
+### S. v0.2 审查修正（10，2026-11-22 追加）
 
 来源：2026-11-22 对项目代码的一轮审查（另一 AI 的评价 + 逐条核对源码）。核对结论：确认真问题 6 项，
 已覆盖 1 项（`KmpTypeRef` 早已保留 `arguments` / `variance` / star / type parameter，运行时只用于
@@ -396,6 +396,11 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
   `Formatter`（中间默认）、`Specimen`（注解四类参数）在 JVM / JS(browser) / Wasm(Node) / Native(mingwX64)
   四个后端全部跑通。
 - 100 数据类合成成员的过滤选项（明确不做，理由见「明确不做」）。
+- 101 **reified 的注解 / 父类型查询改成身份优先**：`KmpClasses.annotatedWith<A>()` 改走新的
+  `annotatedWithType(A::class, name)`，内部用 `KmpTypeRef.matches`；`implementing(K::class)` 不再在名字为
+  `null` 时直接 `return emptyList()`，而是和 `reachesSupertype` 一起按「先 `kclass` / `runtimeKClass` 身份、
+  再名字」比较；新增 `KmpTypeRef.matchesAny` 承接只有名字的字符串重载。此前这两者在 Kotlin/JS 与
+  Kotlin/Wasm 上恒为空，而生成物里注解类型与父类型本来就带 `runtime = X::class`，能力早就在，只是没被用上。
 
 验证（92/93）：`:demo:reflectionTest` 23 项全绿（新增 protected/private 缺席、internal 可见性、
 vararg、泛型类只描述、`value class`、`inner`、接口默认实现、注解四类参数、中间默认不可省共 10 项）；
@@ -419,6 +424,12 @@ vararg、泛型类只描述、`value class`、`inner`、接口默认实现、注
 Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报错，改成文件私有桥函数后四个后端同源编译。
 生成物实测：`Scoped` 的 `join` invoker 变成 `kmpCall_…_function2(receiver as Scoped, args[0] as Array<String>)`，
 桥函数里 `target.join(*arg1)`；vararg 构造器同样走桥。
+
+验证（101）：`:kmp-reflect-core:allTests`（JVM / JS(Node) / Wasm / mingwX64）与 `:demo:allTests`
+（`reflectionTest`、`jsBrowserTest`、`wasmJsNodeTest`、`mingwX64Test`）全绿。core 新增两条用例：注解按
+`KClass` 命中（元数据里故意写成对不上的 `com.example.Marked`，只有身份能连上）与 `implementing` 同时按
+父类型身份（`CharSequence`）和自身身份（`StringBuilder`）命中；demo 把原先只能按名字的断言改成两版必须
+一致，并补 `implementing(KmpReflectable::class)` 只返回 `Toolbox`。
 
 ## 明确不做
 

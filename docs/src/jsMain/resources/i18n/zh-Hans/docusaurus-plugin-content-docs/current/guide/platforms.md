@@ -88,13 +88,15 @@ dependencies {
 
 | 后端 | 可用的 `KClass` 名字 | 影响 |
 | --- | --- | --- |
-| JVM | 全限定名 | reified 辅助方法精确 |
-| Kotlin/Native | 只有简单名 | `annotatedWith<A>()`、`implementing(K::class)` 按简单名匹配；需要精确时改用字符串重载 |
-| Kotlin/JS、Kotlin/Wasm | 没有 | reified 查找退化为身份比较；请按名字查找 |
+| JVM | 全限定名 | 按名字比较是精确的 |
+| Kotlin/Native | 只有简单名 | 名字比较退化为简单名，同名的两个类可能撞上；需要精确时改用字符串重载 |
+| Kotlin/JS、Kotlin/Wasm | 没有 | 只能比较身份 |
 
-元数据里始终带全限定名，所以 `KmpClasses.byName("com.example.Person")` 在所有平台结果一致。只有反方向
-（从 `KClass` 找到元数据）会因平台而变，而且退化方式不会给出错误数据：结果更空。需要精确时用
-`docs/guide/metadata.md` 里的字符串写法。
+元数据里始终带全限定名，所以 `KmpClasses.byName("com.example.Person")` 在所有平台结果一致。reified 查找
+（`of<T>()`、`annotatedWith<A>()`、`implementing(K::class)`）先比运行时类、再比平台给的名字，所以四个后端
+都能答；差别只在代价。没有名字可索引时，Kotlin/JS 与 Kotlin/Wasm 上的 `of(KClass)` 要先把所有已注册类的
+元数据建出来才能比较。没有任何地方会向 `KClass` 要名字——手上有名字就直接用字符串重载（`byName`、
+`annotatedWith(name)`、`implementing(name)`）。
 
 ## 构建本仓库
 

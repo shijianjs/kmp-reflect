@@ -94,14 +94,17 @@ Class **identity** works everywhere. Names do not:
 
 | Backend | `KClass` name available | Consequence |
 | --- | --- | --- |
-| JVM | qualified name | reified helpers are exact |
-| Kotlin/Native | simple name only | `annotatedWith<A>()` and `implementing(K::class)` match by simple name; use the string overloads for exactness |
-| Kotlin/JS, Kotlin/Wasm | none | reified lookups fall back to identity; look up by name |
+| JVM | qualified name | name comparisons are exact |
+| Kotlin/Native | simple name only | name comparisons fall back to the simple name, so two classes sharing one can collide; use the string overloads for exactness |
+| Kotlin/JS, Kotlin/Wasm | none | only identity can be compared |
 
 The metadata itself always carries the fully qualified name, so `KmpClasses.byName("com.example.Person")`
-answers identically everywhere. Only the reverse direction — from a `KClass` to metadata — changes shape,
-and it degrades in a way that never returns wrong data: it returns emptier results, and
-`docs/guide/metadata.md` shows the string-based form to use when that matters.
+answers identically everywhere. The reified lookups — `of<T>()`, `annotatedWith<A>()`,
+`implementing(K::class)` — compare the runtime class first and the platform name second, so they answer
+on every backend; what differs is the cost. With no name to index by, `of(KClass)` on Kotlin/JS and
+Kotlin/Wasm builds every registered class's metadata before it can compare. Nothing asks a `KClass` for
+its name, so start from a string (`byName`, `annotatedWith(name)`, `implementing(name)`) whenever you
+have one.
 
 ## Building this repository
 

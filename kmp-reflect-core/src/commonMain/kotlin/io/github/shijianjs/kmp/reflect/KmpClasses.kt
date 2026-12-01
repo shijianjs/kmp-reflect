@@ -133,24 +133,19 @@ public object KmpClasses {
 
     /** Every registered class carrying an annotation of type [A]. */
     public inline fun <reified A : Annotation> annotatedWith(): List<KmpClass> =
-        annotatedWithName(kmpReflectiveName(A::class))
+        annotatedWithType(A::class, kmpReflectiveName(A::class))
 
     /**
      * [annotatedWith] for call sites in public inline functions.
      *
-     * Compares the qualified name first and the annotation's simple name second: Kotlin/Native hands
-     * out simple names only, and Kotlin/JS and Wasm hand out none at all.
+     * Compares the annotation's runtime class first and its name second. Identity is what makes the
+     * reified form answer on Kotlin/JS and Kotlin/Wasm, which keep class identity but no names;
+     * Kotlin/Native adds simple names, and the JVM qualified ones.
      */
     @PublishedApi
-    internal fun annotatedWithName(name: String?): List<KmpClass> =
-        if (name == null) {
-            emptyList()
-        } else {
-            find { candidate ->
-                candidate.annotations.any { annotation ->
-                    annotation.qualifiedName == name || annotation.type.simpleName == name
-                }
-            }
+    internal fun annotatedWithType(type: KClass<*>, name: String?): List<KmpClass> =
+        find { candidate ->
+            candidate.annotations.any { annotation -> annotation.type.matches(type, name) }
         }
 
     /**
@@ -161,11 +156,19 @@ public object KmpClasses {
      * that it implements a dependency's interface without that interface being reflected.
      */
     public fun implementing(qualifiedName: String): List<KmpClass> =
-        find { candidate -> candidate.reachesSupertype(qualifiedName, mutableSetOf()) }
+        find { candidate -> candidate.reachesSupertype(null, qualifiedName, mutableSetOf()) }
 
-    /** Every registered class whose supertype chain reaches [type]. */
-    public fun implementing(type: KClass<*>): List<KmpClass> =
-        implementing(KmpPlatformQualifiedName(type) ?: return emptyList())
+    /**
+     * Every registered class whose supertype chain reaches [type].
+     *
+     * Identity is compared first, so this answers on Kotlin/JS and Kotlin/Wasm too, where the
+     * platform supplies no name for [type]; whatever name exists is used as the fallback, and
+     * supertypes from unreflected modules are matched by the name the metadata carries.
+     */
+    public fun implementing(type: KClass<*>): List<KmpClass> {
+        val name = KmpPlatformQualifiedName(type)
+        return find { candidate -> candidate.reachesSupertype(type, name, mutableSetOf()) }
+    }
 
     /** Built metadata for [qualifiedName], building it through its loader on first use. */
     private fun resolve(qualifiedName: String): KmpClass? {
@@ -189,18 +192,25 @@ public object KmpClasses {
         kmpClass.kclass?.let { byRuntime[it] = kmpClass }
     }
 
-    private fun KmpClass.reachesSupertype(target: String, visited: MutableSet<String>): Boolean {
-        if (target.isEmpty()) return false
+    private fun KmpClass.reachesSupertype(
+        target: KClass<*>?,
+        targetName: String?,
+        visited: MutableSet<String>,
+    ): Boolean {
+        // An empty name is what a bare `implementing("")` passes, and it matches nothing.
+        if (target == null && targetName.isNullOrEmpty()) return false
+        // A class that matches the target itself is included: this answers "who extends it".
+        if (target != null && kclass == target) return true
         // Native only supplies simple names, so `implementing(SomeInterface::class)` is answered by
         // either form here; a fully qualified target stays exact.
-        if (qualifiedName == target || simpleName == target) return true
+        if (targetName != null && (qualifiedName == targetName || simpleName == targetName)) return true
         if (!visited.add(qualifiedName)) return false
         return supertypes.any { supertype ->
-            if (supertype.qualifiedName == target || supertype.simpleName == target) {
+            if (supertype.matchesAny(target, targetName)) {
                 true
             } else {
                 val resolved = byNameOrNull(supertype.qualifiedName)
-                resolved != null && resolved.reachesSupertype(target, visited)
+                resolved != null && resolved.reachesSupertype(target, targetName, visited)
             }
         }
     }

@@ -15,6 +15,10 @@ import kotlin.test.assertTrue
  * behaviour of the model itself, which has to hold on every platform — these run on both the JVM and
  * Node.
  */
+/** Marks nothing: it exists so the identity path has an annotation class to compare against. */
+@Retention(AnnotationRetention.BINARY)
+private annotation class SampleMark
+
 class KmpClassesTest {
     @AfterTest
     fun clearRegistry() {
@@ -254,5 +258,47 @@ class KmpClassesTest {
             KmpClasses.implementing("com.example.Base").map { it.qualifiedName },
         )
         assertTrue(KmpClasses.implementing("com.example.Unregistered").isEmpty())
+    }
+
+    @Test
+    fun `annotation scan accepts the annotation type`() {
+        val tagged = KmpClass(
+            qualifiedName = "com.example.Tagged",
+            // The recorded name is deliberately not the test annotation's real one: only the runtime
+            // class can connect the two, which is the path Kotlin/JS and Wasm have to rely on.
+            annotations = listOf(KmpAnnotation(KmpTypeRef("com.example.Marked", runtime = SampleMark::class))),
+        )
+        KmpReflection.register(module(tagged, KmpClass("com.example.Plain")))
+
+        assertEquals(
+            listOf("com.example.Tagged"),
+            KmpClasses.annotatedWith<SampleMark>().map { it.qualifiedName },
+        )
+        assertEquals(
+            listOf("com.example.Tagged"),
+            KmpClasses.annotatedWith("com.example.Marked").map { it.qualifiedName },
+        )
+    }
+
+    @Test
+    fun `implementing matches identity as well as names`() {
+        val text = KmpClass(
+            qualifiedName = "com.example.Text",
+            supertypes = listOf(KmpTypeRef("kotlin.CharSequence", runtime = CharSequence::class)),
+        )
+        val buffer = KmpClass(qualifiedName = "com.example.Buffer", runtime = StringBuilder::class)
+        KmpReflection.register(module(text, buffer))
+
+        // A declared supertype is matched through the runtime class the metadata recorded.
+        assertEquals(
+            listOf("com.example.Text"),
+            KmpClasses.implementing(CharSequence::class).map { it.qualifiedName },
+        )
+        // A class that is the target itself is included, exactly as with the name overload.
+        assertEquals(
+            listOf("com.example.Buffer"),
+            KmpClasses.implementing(StringBuilder::class).map { it.qualifiedName },
+        )
+        assertTrue(KmpClasses.implementing(String::class).isEmpty())
     }
 }

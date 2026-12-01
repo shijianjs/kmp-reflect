@@ -132,8 +132,10 @@ $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright/"
 
 - KSP 生成目录被别的进程占用时删不掉：先 `./gradlew --stop`，把 shell 的 cwd 移出
   `build/generated/**` 再重跑。
-- Kotlin/JS 与 Wasm 没有 `KClass.qualifiedName`，Native 只有 `simpleName`：需要类名的 reified API 在这些
-  平台上退化，那里用 `KmpClasses.byName(...)` 这类字符串重载。
+- Kotlin/JS 与 Wasm 没有 `KClass.qualifiedName`，Native 只有 `simpleName`：**从名字出发**的查找要传字符串
+  （`KmpClasses.byName(...)` 等）。reified 入口（`of<T>()`、`annotatedWith<A>()`、`implementing(K::class)`）
+  先比元数据里记下的 `KClass` 身份、再比名字，四个后端都能答；JS/Wasm 上没有名字可索引，`of(KClass)`
+  得先把全部元数据建出来，这是唯一真实代价。
 - **Kotlin/Native 不允许测试函数名里出现 `,`、`'` 等特殊字符**（`Name contains illegal characters`）。
   `commonTest` 的方法名必须全平台可编译，所以别用标点，用空格分词。
 - KotlinPoet 的 `%M` 渲染枚举常量会出乱码，用 `%T.%L`。

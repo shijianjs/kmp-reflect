@@ -20,7 +20,8 @@
   本机 `./gradlew build` 失败。发布侧的 klib 覆盖宿主能构建的那些，消费方按需解析变体。
 - Android 现在由 JVM 产物覆盖（没有 `androidTarget` 发布），所以运行库不许碰 JDK 专属 API。
 - core 仍是纯 Kotlin，唯一的平台差异在 `PlatformReflection`：JVM 返回全限定名、Native 返回简单名、
-  JS/Wasm 返回 `null`。reified 查找据此退化，字符串查找在所有平台一致。
+  JS/Wasm 返回 `null`。reified 查找先比元数据里记下的 `KClass` 身份、再拿这个名字兜底，所以四个后端
+  都能答；只有 JS/Wasm 上从 `KClass` 出发的 `of` 没有名字可索引，要先建出全部元数据。
 - **Wasm 目标只声明 `nodejs()`，不声明 `binaries.library()`**：消费方编译时用的是 klib，链接 wasm 二进制
   对库毫无价值，却会让每个 `build` 依赖 Gradle 从 GitHub releases 下载 binaryen（KGP 的
   `kotlinWasmBinaryenSetup`）。在没有该二进制的网络上，`./gradlew build` 会直接失败。
