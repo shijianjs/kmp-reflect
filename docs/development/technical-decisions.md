@@ -62,6 +62,9 @@
 - 不做自动注册（没有 `init` 钩子可依赖，JVM 的 `ServiceLoader` 只在 JVM 上存在）。
   使用方显式 `KmpReflection.register(DemoReflection)` 一次；`KmpClasses.of<T>()` 依赖这份注册。
 - 扫描（类扫描、注解扫描）只在已注册的模块范围内进行，这正是「只有标记了反射的类才支持扫描」的实现方式。
+- 入选有三条入口，且互为补充：`@KmpReflect`、`KmpReflectable`、以及**被 `@KmpReflect` 标注的注解**
+  （Spring `@Component` 式传播）。第三条沿注解链广度优先展开，标记注解本身不反射；`includeNonPublic`
+  沿链继承，类自身的注解优先。没有包扫描：KSP 只看当前编译单元与依赖符号，这是与 Spring 最大的差别。
 
 ## 6. 动态代理
 

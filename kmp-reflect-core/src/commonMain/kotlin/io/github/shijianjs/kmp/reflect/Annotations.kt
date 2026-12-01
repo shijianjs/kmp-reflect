@@ -11,10 +11,25 @@ package io.github.shijianjs.kmp.reflect
  * carry the annotation themselves. Applying it to an interface additionally generates a dynamic
  * proxy class (see [io.github.shijianjs.kmp.reflect.proxy.KmpProxy]).
  *
+ * It can also be put **on another annotation**, the way Spring's `@Component` sits on `@Service`:
+ * every declaration carrying such an annotation is reflected too, and the chain is followed to any
+ * depth. The annotation is then a marker only — it is not reflected itself.
+ *
+ * ```kotlin
+ * @KmpReflect
+ * annotation class Api
+ *
+ * @Api class UserApi            // reflected through the annotation
+ * @Service @Api class Repo      // an annotation carrying another marker works as well
+ * ```
+ *
+ * `includeNonPublic` is inherited along that chain: the nearest `@KmpReflect` that writes it wins,
+ * and a class's own annotation takes precedence over the one that brought it in.
+ *
  * @see KmpReflectable for the marker-interface form of the same opt-in.
  * @see KmpReflectIgnore for excluding a single member.
  */
-@Target(AnnotationTarget.CLASS)
+@Target(AnnotationTarget.CLASS, AnnotationTarget.ANNOTATION_CLASS)
 @Retention(AnnotationRetention.BINARY)
 public annotation class KmpReflect(
     /**

@@ -84,7 +84,7 @@ flowchart LR
 
 ## Opting a class in
 
-Two ways, and they can be mixed:
+Three ways, and they can be mixed:
 
 ```kotlin
 @KmpReflect                       // annotation, with per-class options
@@ -93,12 +93,30 @@ class Person(val name: String)
 object Toolbox : KmpReflectable   // marker interface, no options
 ```
 
-Both are honoured only for `public` declarations (and, with the default `kmp.reflect.visibility = all`,
-also `internal`) in the current module. `private` and `protected` members are never reflected: the
-generated metadata is a top-level file outside the class, so a call to either there would not compile.
-A nested class is reflected only when it is opted in itself; a companion object is always pulled in
-with its class. `@KmpReflectIgnore` removes a single member — a function or property — from an
-otherwise reflected class.
+The third one is the one you will want in a larger codebase: `@KmpReflect` can sit on **another
+annotation**, the way Spring's `@Component` sits on `@Service`. Every declaration carrying such an
+annotation is reflected, and the chain is followed to any depth.
+
+```kotlin
+@KmpReflect
+annotation class Api              // your vocabulary, not the library's
+
+@Api class UserApi                // reflected through the annotation
+
+@Api annotation class Service     // one more level
+@Service class Repo               // still reflected
+```
+
+A marker annotation is a search target, not something to describe: it is not reflected itself.
+`includeNonPublic` is inherited along the chain — the nearest `@KmpReflect` that writes it wins, and a
+class's own annotation beats the one that brought it in.
+
+All three are honoured only for `public` declarations (and, with the default
+`kmp.reflect.visibility = all`, also `internal`) in the current module. `private` and `protected`
+members are never reflected: the generated metadata is a top-level file outside the class, so a call
+to either there would not compile. A nested class is reflected only when it is opted in itself; a
+companion object is always pulled in with its class. `@KmpReflectIgnore` removes a single member — a
+function or property — from an otherwise reflected class.
 
 ## Registering the generated module
 

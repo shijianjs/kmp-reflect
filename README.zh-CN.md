@@ -63,6 +63,8 @@ kmpReflect {
 - **类元数据** —— 名称、种类、可见性、修饰符、父类型、类型参数、构造函数、函数、属性、枚举项、
   伴生对象与嵌套类。
 - **注解数据与扫描** —— 注解类型与类型化实参，`annotatedWith(name)`、`implementing(name)`。
+- **业务注解直接当入口** —— `@KmpReflect` 可以标在你自己的注解上（Spring `@Component` 那种），注解链一路
+  展开，标记注解本身不进注册表。
 - **调用** —— 构造函数、函数、访问器都能通过元数据执行；`suspend` 成员走 `invokeSuspend`；泛型成员
   会被描述，但标记为不可调用。
 - **动态代理** —— 每个参与反射的接口生成一个实现类，转发给 `KmpInvocationHandler`；`suspend` 成员走它的

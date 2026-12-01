@@ -108,6 +108,16 @@ class ReflectionTest {
     }
 
     @Test
+    fun `marker annotations opt in without being reflected themselves`() {
+        // `AsyncGreeter` carries @Api, `DemoApi` carries @RemoteApi -> @Api -> @KmpReflect. Both are
+        // registered; neither annotation is.
+        assertNotNull(KmpClasses.byNameOrNull("$model.AsyncGreeter"))
+        assertNotNull(KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.rest.DemoApi"))
+        assertNull(KmpClasses.byNameOrNull("$model.Api"))
+        assertNull(KmpClasses.byNameOrNull("$model.RemoteApi"))
+    }
+
+    @Test
     fun `proxy forwards calls to the handler`() {
         val greeterClass = KmpClasses.of(Greeter::class)
         assertTrue(greeterClass.isProxyable)

@@ -1,6 +1,6 @@
 package io.github.shijianjs.kmp.reflect.demo.rest
 
-import io.github.shijianjs.kmp.reflect.KmpReflect
+import io.github.shijianjs.kmp.reflect.demo.model.RemoteApi
 import io.github.shijianjs.kmp.reflect.proxy.KmpProxy
 import io.ktor.client.HttpClient
 
@@ -8,13 +8,14 @@ import io.ktor.client.HttpClient
  * A remote API described as an interface, Feign style.
  *
  * The interface carries everything the client needs: the HTTP method and path on the function, the
- * role of each argument on the parameters. `@KmpReflect` makes the processor record both, and the
+ * role of each argument on the parameters. The opt-in is `@RemoteApi` — a business annotation two
+ * steps removed from `@KmpReflect` — which is all the processor needs to record both, and the
  * generated proxy forwards each call to [FeignClient].
  *
  * Trailing defaults are declared here, not on the proxy: the call site resolves them against this
  * declaration, so `api.user(7)` and `api.user(7, verbose = true)` both work through one override.
  */
-@KmpReflect
+@RemoteApi
 public interface DemoApi {
     /** `GET /users/{id}?verbose=…` */
     @GET("/users/{id}")

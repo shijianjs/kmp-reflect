@@ -65,6 +65,8 @@ module object once, then look classes up by name, by `KClass` or with a reified 
   functions, properties, enum entries, companion and nested classes.
 - **Annotation data and scanning** — annotation types and typed arguments, `annotatedWith(name)`,
   `implementing(name)`.
+- **Business annotations as markers** — `@KmpReflect` can sit on your own annotation (Spring's
+  `@Component` style); the chain is followed to any depth and the marker itself is not reflected.
 - **Invocation** — constructors, functions and accessors called through metadata; `suspend` members
   through `invokeSuspend`; generic members are described but reported as not invokable.
 - **Dynamic proxies** — a generated implementation per reflected interface, forwarding to a

@@ -21,8 +21,8 @@
 
 | 状态 | 数量 |
 |---|---:|
-| 总计 | 14 |
-| 已完成 | 13 |
+| 总计 | 15 |
+| 已完成 | 14 |
 | 明确不做 | 1 |
 | 待完成 | 0 |
 
@@ -353,7 +353,7 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
 `[style]` 只有 `BODY`、页面 shadow 2 份、两个 `<vaadin-button>` background `rgb(37, 99, 235)`、状态行
 `Clicks: 0`），切语言后就地变成「1. 被封装出来的元素 / 点击次数: 0 / EN」，无 console error、无失败请求。
 
-### S. v0.2 审查修正（14，2026-11-22 追加）
+### S. v0.2 审查修正（15，2026-11-22 追加）
 
 来源：2026-11-22 对项目代码的一轮审查（另一 AI 的评价 + 逐条核对源码）。核对结论：确认真问题 6 项，
 已覆盖 1 项（`KmpTypeRef` 早已保留 `arguments` / `variance` / star / type parameter，运行时只用于
@@ -449,6 +449,11 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
   直接引用时 Gradle 编得过、IDE 标红。新增 `internal expect fun demoModule()`（`commonMain`）与按目标的
   actual，测试与 demo 页面一律走它；`nativeMain` 先于目标源集编译、看不到目标里生成的 `DemoReflection`，
   所以 native 的 actual 按宿主放在 `mingwX64Main` / `linuxX64Main` / `macosArm64Main`。
+- 106 **业务注解当作入口（Spring `@Component` 式传播）**：`@KmpReflect` 的 `@Target` 增加
+  `ANNOTATION_CLASS`；`collectDeclarations` 从「单次 `getSymbolsWithAnnotation`」改成沿注解链的广度优先
+  展开（`collectMarked` + `Marker`），标记注解本身不反射、`seen` 防环；`includeNonPublic` 改为沿链继承
+  （`OptIn` 携带，类自身的注解优先）。demo 新增 `@Api`（标 `@KmpReflect`）与 `@RemoteApi`（标 `@Api`），
+  `AsyncGreeter` 用一层、`DemoApi` 用两层 —— Feign 示例里不再出现 `@KmpReflect`。
 
 验证（102）：`:kmp-reflect-ksp:test` 4 条用例全绿（`logo.png` → `image/png`、`report.docx` → 对应
 OpenXML 类型、`Main.kt` → `text/x-kotlin`、未知扩展名与无扩展名回落 octet-stream）。demo 的资源断言
@@ -463,6 +468,10 @@ server engine，所以 JS 目标不含这份测试。过程中踩到两点：`st
 `startSuspend` / `stopSuspend`。MockEngine 侧断言 URL 拼装、方法、`Content-Type`、头与「尾随默认值由
 调用点补齐」。新增 Wasm 依赖后 `kotlinWasmUpgradePackageLock` 刷新了 `kotlin-js-store/wasm/package-lock.json`，
 `kotlinUpgradePackageLock` 刷新了 JS 侧那份。
+
+验证（105/106）：`:demo:allTests`（JVM / JS 浏览器 / Wasm(Node) / mingwX64）与 `:demo:jsBrowserTest` 全绿。
+新增断言两条：两层传播的接口（`@Api` 的 `AsyncGreeter`、`@RemoteApi` → `@Api` 的 `DemoApi`）都进了注册表，
+两个标记注解本身没有；`FeignClientTest` 的代理仍由 `@RemoteApi` 那条链生成，说明传播不影响代理生成。
 
 ## 明确不做
 

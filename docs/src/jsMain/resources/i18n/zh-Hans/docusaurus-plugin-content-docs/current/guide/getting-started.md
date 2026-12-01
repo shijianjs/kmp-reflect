@@ -79,7 +79,7 @@ flowchart LR
 
 ## 让一个类参与反射
 
-两种方式，可以混用：
+三种方式，可以混用：
 
 ```kotlin
 @KmpReflect                       // 注解，带类级选项
@@ -88,7 +88,23 @@ class Person(val name: String)
 object Toolbox : KmpReflectable   // 标记接口，没有选项
 ```
 
-只对当前模块里的 `public` 声明生效（默认的 `kmp.reflect.visibility = all` 也包含 `internal`）。
+第三种在稍大的代码库里最顺手：`@KmpReflect` 可以标在**另一个注解**上，就像 Spring 的 `@Component` 标在
+`@Service` 上。凡是带这类注解的声明都会被反射，注解链一直往下展开：
+
+```kotlin
+@KmpReflect
+annotation class Api              // 这是你的词，不是库的词
+
+@Api class UserApi                // 通过注解参与反射
+
+@Api annotation class Service     // 再往下一层
+@Service class Repo               // 照样被反射
+```
+
+标记注解本身只作为「搜索目标」，不是被描述的类，所以它自己不会进注册表。`includeNonPublic` 沿链继承：
+最近一处写了该参数的 `@KmpReflect` 生效，而类自己写的注解优先于把它带进来的那层。
+
+三种方式都只对当前模块里的 `public` 声明生效（默认的 `kmp.reflect.visibility = all` 也包含 `internal`）。
 `private` 与 `protected` 成员永远不进元数据：生成的元数据是类外的顶层文件，在里面调用它们无法编译。
 嵌套类必须自己声明参与；伴生对象会随所属类一起被反射。`@KmpReflectIgnore` 可以把单个函数或属性从
 已反射的类里去掉。
