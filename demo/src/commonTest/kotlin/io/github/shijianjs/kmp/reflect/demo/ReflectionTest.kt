@@ -113,8 +113,8 @@ class ReflectionTest {
         // registered; neither annotation is.
         assertNotNull(KmpClasses.byNameOrNull("$model.AsyncGreeter"))
         assertNotNull(KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.rest.DemoApi"))
-        assertNull(KmpClasses.byNameOrNull("$model.Api"))
-        assertNull(KmpClasses.byNameOrNull("$model.RemoteApi"))
+        assertNull(KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.annotations.Api"))
+        assertNull(KmpClasses.byNameOrNull("io.github.shijianjs.kmp.reflect.demo.annotations.RemoteApi"))
     }
 
     @Test

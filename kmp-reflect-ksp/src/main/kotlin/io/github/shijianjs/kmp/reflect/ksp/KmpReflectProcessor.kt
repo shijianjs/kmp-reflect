@@ -8,6 +8,7 @@ import com.google.devtools.ksp.processing.SymbolProcessor
 import com.google.devtools.ksp.processing.SymbolProcessorEnvironment
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSAnnotated
+import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSFile
@@ -51,11 +52,7 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
         val models = optIns.mapNotNull { optIn ->
             val declaration = optIn.declaration
             runCatching {
-                converter.classModel(
-                    declaration,
-                    reflectedNames,
-                    includeNonPublic(declaration, optIn.includeNonPublic),
-                )
+                converter.classModel(declaration, reflectedNames, optIn.includeNonPublic ?: true)
             }.onFailure { error ->
                 logger.error(
                     "kmp-reflect could not reflect '${declaration.qualifiedName?.asString()}': ${error.message}",
@@ -139,16 +136,26 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
     }
 
     /**
-     * Collects the opt-in declarations: annotated classes, implementors of the marker interface
-     * (searched through every source file, since no annotation points at them), and the companion
-     * objects of annotated classes, which are part of the class they belong to.
+     * Collects the opt-in declarations: classes whose annotations lead back to `@KmpReflect`,
+     * implementors of the marker interface, and the companion objects of those classes.
+     *
+     * The walk starts at the **declarations**, not at the annotation name: KSP only answers
+     * `getSymbolsWithAnnotation` for symbols in the current compilation, so a marker annotation
+     * shipped by a library (`@KmpReflect` sitting on `@Api` in a dependency) would never be found by
+     * searching for it. Reading each source class's annotations and following the annotation's own
+     * declarations covers both — local markers and ones from a jar.
      *
      * Each entry carries the `includeNonPublic` its marker chain decided, so a class pulled in by a
-     * business annotation inherits the setting from that annotation instead of silently falling back
-     * to the default.
+     * business annotation inherits the setting instead of silently falling back to the default.
      */
     private fun collectDeclarations(resolver: Resolver): List<OptIn> {
         val found = LinkedHashMap<String, OptIn>()
+        val markers = mutableMapOf<String, Marker?>()
+        val markerInterface = resolver.getClassDeclarationByName(resolver.getKSNameFromString(KmpNames.KMP_REFLECTABLE))
+        if (markerInterface == null) {
+            logger.warn("kmp-reflect: '${KmpNames.KMP_REFLECTABLE}' is not on the compile classpath.")
+        }
+        val markerType = markerInterface?.asStarProjectedType()
 
         fun add(declaration: KSClassDeclaration, includeNonPublic: Boolean?) {
             val name = declaration.qualifiedName?.asString() ?: return
@@ -161,60 +168,55 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
                 }
         }
 
-        collectMarked(resolver) { declaration, inherited -> add(declaration, inherited) }
-        collectMarkerImplementors(resolver) { declaration -> add(declaration, null) }
+        resolver.getAllFiles()
+            .flatMap { it.declarations.allClasses() }
+            .filter { declaration -> declaration.qualifiedName?.asString() != KmpNames.KMP_REFLECTABLE }
+            // A marker annotation is a name to look for, not something to describe: reflecting it
+            // would put metadata about the marker into the registry nobody asked for.
+            .filter { declaration -> declaration.classKind != ClassKind.ANNOTATION_CLASS }
+            .forEach { declaration ->
+                val marker = declaration.annotations.firstNotNullOfOrNull { annotation ->
+                    markerOf(annotation, markers, mutableSetOf())
+                }
+                val implementsMarker = markerType != null && markerType.isAssignableFrom(declaration.asStarProjectedType())
+                when {
+                    // A class's own `@KmpReflect` writes the option; the marker that brought it in is
+                    // the fallback, and only then the annotation's default.
+                    marker != null -> add(declaration, declaredIncludeNonPublic(declaration) ?: marker.includeNonPublic)
+                    implementsMarker -> add(declaration, null)
+                }
+            }
 
         return found.values.toList()
     }
 
     /**
-     * Walks the marker-annotation chain breadth-first, the way Spring resolves `@Component` on
-     * `@Service` and friends: a marker found to be an annotation class is not reflected itself, it is
-     * queued as another marker. `seen` stops a cycle (`@A` on `@B`, `@B` on `@A`) from looping.
+     * Whether [annotation] is an opt-in marker, following `@KmpReflect` through annotation-on-annotation
+     * chains the way Spring resolves `@Component` on `@Service`.
+     *
+     * Returns `null` when the chain never reaches `@KmpReflect`, so an ordinary business annotation
+     * (`@GET`, `@Serializable`) costs one resolved declaration and nothing more. [visiting] stops a
+     * cycle (`@A` on `@B`, `@B` on `@A`); [cache] keeps a chain shared by many classes from being
+     * resolved once per class.
      */
-    private fun collectMarked(
-        resolver: Resolver,
-        add: (KSClassDeclaration, Boolean?) -> Unit,
-    ) {
-        val pending = ArrayDeque<Marker>()
-        pending.addLast(Marker(KmpNames.KMP_REFLECT, null))
-        val seen = mutableSetOf<String>()
-
-        while (pending.isNotEmpty()) {
-            val marker = pending.removeFirst()
-            if (!seen.add(marker.qualifiedName)) continue
-            resolver.getSymbolsWithAnnotation(marker.qualifiedName)
-                .filterIsInstance<KSClassDeclaration>()
-                .forEach { declaration ->
-                    if (declaration.classKind == ClassKind.ANNOTATION_CLASS) {
-                        // A marker is a name to search for, not something to reflect: `KmpClass`
-                        // metadata about an annotation has no caller, and reflecting it would put the
-                        // marker in the registry the user never asked for.
-                        val name = declaration.qualifiedName?.asString() ?: return@forEach
-                        pending.addLast(Marker(name, declaredIncludeNonPublic(declaration) ?: marker.includeNonPublic))
-                    } else {
-                        add(declaration, marker.includeNonPublic)
-                    }
-                }
+    private fun markerOf(
+        annotation: KSAnnotation,
+        cache: MutableMap<String, Marker?>,
+        visiting: MutableSet<String>,
+    ): Marker? {
+        val declaration = annotation.annotationType.resolve().declaration
+        val name = declaration.qualifiedName?.asString() ?: return null
+        if (name == KmpNames.KMP_REFLECT) {
+            return Marker((declaration as? KSClassDeclaration)?.let(::declaredIncludeNonPublic))
         }
-    }
-
-    /** Implementors of [KmpNames.KMP_REFLECTABLE], which no annotation points at. */
-    private fun collectMarkerImplementors(
-        resolver: Resolver,
-        add: (KSClassDeclaration) -> Unit,
-    ) {
-        val marker = resolver.getClassDeclarationByName(resolver.getKSNameFromString(KmpNames.KMP_REFLECTABLE))
-        if (marker == null) {
-            logger.warn("kmp-reflect: '${KmpNames.KMP_REFLECTABLE}' is not on the compile classpath.")
-            return
-        }
-        val markerType = marker.asStarProjectedType()
-        resolver.getAllFiles()
-            .flatMap { it.declarations.allClasses() }
-            .filter { declaration -> declaration.qualifiedName?.asString() != KmpNames.KMP_REFLECTABLE }
-            .filter { declaration -> markerType.isAssignableFrom(declaration.asStarProjectedType()) }
-            .forEach(add)
+        if (cache.containsKey(name)) return cache[name]
+        if (!visiting.add(name)) return null
+        val found = (declaration as? KSClassDeclaration)
+            ?.annotations
+            ?.firstNotNullOfOrNull { meta -> markerOf(meta, cache, visiting) }
+        visiting.remove(name)
+        cache[name] = found
+        return found
     }
 
     /**
@@ -229,9 +231,6 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
             ?.arguments
             ?.firstOrNull { it.name?.asString() == "includeNonPublic" }
             ?.value as? Boolean
-
-    private fun includeNonPublic(declaration: KSClassDeclaration, inherited: Boolean?): Boolean =
-        declaredIncludeNonPublic(declaration) ?: inherited ?: true
 
     /**
      * A proxy is only generated when the interface's *declared* abstract members are all functions
@@ -305,8 +304,11 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
  */
 private class OptIn(val declaration: KSClassDeclaration, val includeNonPublic: Boolean?)
 
-/** One marker annotation to search for, plus the `includeNonPublic` it passes down. */
-private class Marker(val qualifiedName: String, val includeNonPublic: Boolean?)
+/**
+ * A marker annotation, carrying the `includeNonPublic` written on the `@KmpReflect` at the end of its
+ * chain (`null` when nobody wrote it, which means the annotation's default applies).
+ */
+private class Marker(val includeNonPublic: Boolean?)
 
 /** Every class declaration nested somewhere under these declarations. */
 private fun Sequence<KSDeclaration>.allClasses(): Sequence<KSClassDeclaration> = flatMap { declaration ->

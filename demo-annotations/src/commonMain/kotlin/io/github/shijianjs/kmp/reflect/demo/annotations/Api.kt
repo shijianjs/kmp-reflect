@@ -1,4 +1,4 @@
-package io.github.shijianjs.kmp.reflect.demo.model
+package io.github.shijianjs.kmp.reflect.demo.annotations
 
 import io.github.shijianjs.kmp.reflect.KmpReflect
 
@@ -6,8 +6,13 @@ import io.github.shijianjs.kmp.reflect.KmpReflect
  * A business marker, the way `@Component` works in Spring: `@KmpReflect` sits on the annotation, and
  * every declaration carrying `@Api` is reflected without naming the library's annotation.
  *
- * The marker itself is not reflected — putting `@KmpReflect` on an annotation makes it a search
- * target, not a class to describe.
+ * This lives in its own module, so the demo's classes use a marker that comes from a **dependency** —
+ * the arrangement a framework would ship. The processor reads each class's annotations and follows
+ * the annotation's own declaration, so a marker from a jar works the same as a local one; it cannot
+ * lean on `getSymbolsWithAnnotation`, which only sees the current compilation.
+ *
+ * The marker itself is not reflected: `@KmpReflect` on an annotation makes it a search target, not a
+ * class to describe.
  */
 @KmpReflect
 @Target(AnnotationTarget.CLASS, AnnotationTarget.ANNOTATION_CLASS)

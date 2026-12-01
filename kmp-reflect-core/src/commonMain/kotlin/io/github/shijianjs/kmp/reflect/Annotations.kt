@@ -13,7 +13,9 @@ package io.github.shijianjs.kmp.reflect
  *
  * It can also be put **on another annotation**, the way Spring's `@Component` sits on `@Service`:
  * every declaration carrying such an annotation is reflected too, and the chain is followed to any
- * depth. The annotation is then a marker only — it is not reflected itself.
+ * depth. The annotation is then a marker only — it is not reflected itself. The marker may live in a
+ * dependency as well; the processor reads each class's annotations rather than searching for the
+ * annotation by name, so a jar-provided marker behaves like a local one.
  *
  * ```kotlin
  * @KmpReflect

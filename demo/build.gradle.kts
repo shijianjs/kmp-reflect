@@ -98,6 +98,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":kmp-reflect-core"))
+            // The marker the demo's classes are opted in with. A separate module so the demo proves
+            // that an annotation shipped by a dependency still opts classes in.
+            api(project(":demo-annotations"))
             // The `rest` package is a Feign-style client built on the proxy: the intercepting layer
             // is this library, the HTTP stack is Ktor, which exists on every target here.
             implementation(libs.ktor.client.core)

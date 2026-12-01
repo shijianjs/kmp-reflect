@@ -111,6 +111,11 @@ A marker annotation is a search target, not something to describe: it is not ref
 `includeNonPublic` is inherited along the chain — the nearest `@KmpReflect` that writes it wins, and a
 class's own annotation beats the one that brought it in.
 
+The marker can also live in a **dependency** — a framework shipping `@Api` in its own jar works like
+one defined in this module. The processor starts from each source class's annotations and follows the
+annotation's own declaration, so it never has to find the annotation by name (that query only sees the
+current compilation, which would miss the jar case).
+
 All three are honoured only for `public` declarations (and, with the default
 `kmp.reflect.visibility = all`, also `internal`) in the current module. `private` and `protected`
 members are never reflected: the generated metadata is a top-level file outside the class, so a call

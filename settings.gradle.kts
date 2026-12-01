@@ -48,6 +48,11 @@ include(":kmp-reflect-core")
 // the Kotlin compiler on the build machine, never on the target platform.
 include(":kmp-reflect-ksp")
 
+// The business annotations the demo's classes are opted in with. A separate module on purpose: it is
+// the "framework ships `@Api`, the application uses it" arrangement, and the only way to prove that a
+// marker annotation from a dependency still opts classes in.
+include(":demo-annotations")
+
 // The demo page, published under /demo/ of the Pages site. Not a published module. It applies KSP
 // itself, so it doubles as the integration test for both the JVM and the JS target.
 include(":demo")

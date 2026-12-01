@@ -1,6 +1,6 @@
 package io.github.shijianjs.kmp.reflect.demo.rest
 
-import io.github.shijianjs.kmp.reflect.demo.model.RemoteApi
+import io.github.shijianjs.kmp.reflect.demo.annotations.RemoteApi
 import io.github.shijianjs.kmp.reflect.proxy.KmpProxy
 import io.ktor.client.HttpClient
 
