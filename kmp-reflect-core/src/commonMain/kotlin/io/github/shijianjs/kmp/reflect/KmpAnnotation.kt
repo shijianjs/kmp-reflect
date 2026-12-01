@@ -28,6 +28,15 @@ public class KmpAnnotation(
      * annotation would answer at runtime rather than the literal text.
      */
     public val arguments: Map<String, Any?> = emptyMap(),
+    /**
+     * The use-site target the annotation was written with — `field`, `get`, `set`, `param`,
+     * `property`, `receiver` or `file` — or `null` when it was written without one.
+     *
+     * `null` is not "the annotation's default target": Kotlin picks the target from the annotation's
+     * own `@Target` and the position it sits in. Two occurrences that look identical can land on
+     * different declarations, which is why this is recorded rather than merged.
+     */
+    public val useSiteTarget: String? = null,
 ) {
     /** The fully qualified name of the annotation class. */
     public val qualifiedName: String

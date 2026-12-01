@@ -68,6 +68,16 @@ KmpClasses.of(UserApi::class).allFunctions().first { it.name == "find" }.returnT
 A type parameter that survives substitution — `Repo<T> : Crud<T>` reflected as `Repo<*>` — stays `T`,
 and the member is described but not invokable.
 
+## Sealed hierarchies
+
+`sealedSubclassNames` lists the **direct** subclasses found in this module's source; `sealedSubclasses`
+resolves the ones that were reflected, and `isSealed` is a shortcut for the modifier. Two limits:
+
+- a subclass declared in **another module** is not in the list — the processor only walks the source it
+  was given, so a split hierarchy looks smaller than it is;
+- only direct subclasses are listed. Recurse through `sealedSubclasses` if you need the whole tree, and
+  expect branches to stop where a module boundary is.
+
 ## Generics on the declaration itself
 
 `Box<T>` is reflected like any other class: its type parameters, their bounds, and members whose types

@@ -8,8 +8,10 @@ import io.github.shijianjs.kmp.reflect.KmpReflectException
 import io.github.shijianjs.kmp.reflect.KmpReflectable
 import io.github.shijianjs.kmp.reflect.KmpReflection
 import io.github.shijianjs.kmp.reflect.KmpVisibility
+import io.github.shijianjs.kmp.reflect.demo.model.Animal
 import io.github.shijianjs.kmp.reflect.demo.model.AsyncGreeter
 import io.github.shijianjs.kmp.reflect.demo.model.Box
+import io.github.shijianjs.kmp.reflect.demo.model.Dog
 import io.github.shijianjs.kmp.reflect.demo.model.Calculator
 import io.github.shijianjs.kmp.reflect.demo.model.Crud
 import io.github.shijianjs.kmp.reflect.demo.model.Formatter
@@ -18,12 +20,14 @@ import io.github.shijianjs.kmp.reflect.demo.model.KmpRecord
 import io.github.shijianjs.kmp.reflect.demo.model.Library
 import io.github.shijianjs.kmp.reflect.demo.model.Machine
 import io.github.shijianjs.kmp.reflect.demo.model.Meters
+import io.github.shijianjs.kmp.reflect.demo.model.Outcome
 import io.github.shijianjs.kmp.reflect.demo.model.OuterWork
 import io.github.shijianjs.kmp.reflect.demo.model.Person
 import io.github.shijianjs.kmp.reflect.demo.model.Scoped
 import io.github.shijianjs.kmp.reflect.demo.model.Shape
 import io.github.shijianjs.kmp.reflect.demo.model.Speaker
 import io.github.shijianjs.kmp.reflect.demo.model.Specimen
+import io.github.shijianjs.kmp.reflect.demo.model.TextExtensions
 import io.github.shijianjs.kmp.reflect.demo.model.Toolbox
 import io.github.shijianjs.kmp.reflect.demo.model.User
 import io.github.shijianjs.kmp.reflect.demo.model.UserApi
@@ -63,8 +67,9 @@ class ReflectionTest {
     fun `module registers every reflected class`() {
         // Person, its companion, Greeter, AsyncGreeter, DemoApi, RemoteService, UserService, Crud,
         // UserApi, Shape, Toolbox, Calculator, Machine, Library, Library.Shelf, Scoped, Box, OuterWork,
-        // OuterWork.Inner, Meters, Speaker, Formatter and Specimen
-        assertEquals(23, KmpClasses.size)
+        // OuterWork.Inner, Meters, Speaker, Formatter, Specimen, Animal, Dog, TextExtensions, Outcome,
+        // Ok and Failed
+        assertEquals(29, KmpClasses.size)
         assertNotNull(KmpClasses.byNameOrNull("$model.Person"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Person.Companion"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Library.Shelf"))
@@ -110,6 +115,49 @@ class ReflectionTest {
         assertEquals("$model.Person.Companion", companion.qualifiedName)
         assertNotNull(companion.function("create", 1))
         assertEquals("human", companion.property("SPECIES")?.get(companion.objectInstance))
+    }
+
+    @Test
+    fun `a sealed type lists its direct subclasses`() {
+        val outcome = KmpClasses.of(Outcome::class)
+
+        assertTrue(outcome.isSealed)
+        assertEquals(setOf("$model.Ok", "$model.Failed"), outcome.sealedSubclassNames.toSet())
+        // The reflected ones are linked, so a serializer can walk them without a name lookup.
+        assertEquals(2, outcome.sealedSubclasses.size)
+        assertTrue(outcome.sealedSubclasses.all { subclass -> subclass.isSubclassOf("$model.Outcome") })
+    }
+
+    @Test
+    fun `use-site targets and constructor parameter links are recorded`() {
+        val animal = KmpClasses.of(Animal::class)
+
+        // `kind` is a constructor `val`, so its position links the argument to the stored property.
+        assertEquals(0, assertNotNull(animal.property("kind")).constructorParameterIndex)
+
+        val field = assertNotNull(animal.property("kind")).annotations.singleOrNull()
+        assertEquals("field", assertNotNull(field).useSiteTarget)
+    }
+
+    @Test
+    fun `an extension receiver is recorded but not callable`() {
+        val extension = assertNotNull(KmpClasses.of(TextExtensions::class).function("toLabel", 0))
+
+        // The receiver is what `fun User.toLabel()` extends...
+        assertEquals("$model.User", assertNotNull(extension.extensionReceiver).qualifiedName)
+        // ...but a member extension has two receivers and the invoker only carries one.
+        assertFalse(extension.isInvokable)
+    }
+
+    @Test
+    fun `allProperties reaches inherited properties`() {
+        val dog = KmpClasses.of(Dog::class)
+
+        // `kind` is declared on Animal, so it is absent from the declared list and present in the merge.
+        assertNull(dog.property("kind"))
+        val kind = assertNotNull(dog.allProperties().firstOrNull { it.name == "kind" })
+        assertEquals("kotlin.String", kind.type.qualifiedName)
+        assertEquals("dog", kind.get(Dog()))
     }
 
     @Test

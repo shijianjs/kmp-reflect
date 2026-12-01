@@ -171,7 +171,18 @@ internal class MetadataWriter {
             add("inheritedFunctions = ").functionList(model.inheritedFunctions).add(",\n")
         }
         if (model.properties.isNotEmpty()) add("properties = ").propertyList(model.properties).add(",\n")
+        if (model.inheritedProperties.isNotEmpty()) {
+            add("inheritedProperties = ").propertyList(model.inheritedProperties).add(",\n")
+        }
         if (model.enumEntries.isNotEmpty()) add("enumEntries = ").enumEntryList(model).add(",\n")
+        if (model.sealedSubclassNames.isNotEmpty()) {
+            add("sealedSubclassNames = listOf(")
+            model.sealedSubclassNames.forEachIndexed { index, name ->
+                if (index > 0) add(", ")
+                add("%S", name)
+            }
+            add("),\n")
+        }
         model.companionQualifiedName?.let { add("companion = %L,\n", metadataValueName(it)) }
         if (model.nestedQualifiedNames.isNotEmpty()) {
             add("nestedClasses = ").nestedList(model.nestedQualifiedNames).add(",\n")
@@ -222,6 +233,7 @@ internal class MetadataWriter {
     private fun CodeBlock.Builder.annotationBlock(annotation: AnnotationModel): CodeBlock.Builder = apply {
         add("%T(type = ", KmpNames.KMP_ANNOTATION)
         typeRef(annotation.type)
+        annotation.useSiteTarget?.let { target -> add(", useSiteTarget = %S", target) }
         if (annotation.arguments.isNotEmpty()) {
             add(", arguments = mapOf(")
             annotation.arguments.forEachIndexed { index, (name, argument) ->
@@ -380,6 +392,9 @@ internal class MetadataWriter {
                 }
                 // `isInvokable` defaults to `true`; only the exception is worth a line.
                 if (!function.invokable) add("isInvokable = false,\n")
+                function.extensionReceiver?.let { receiver ->
+                    add("extensionReceiver = ").typeRef(receiver).add(",\n")
+                }
                 val vararg = function.parameters.any { it.isVararg }
                 when {
                     // A `suspend` function's lambda carries the `suspend` modifier itself, so the
@@ -397,7 +412,7 @@ internal class MetadataWriter {
                             argumentDispatch(function.parameters) { count ->
                                 add(
                                     "(receiver as %T).%N(%L)",
-                                    ownerType(),
+                                    receiverType(function),
                                     function.name,
                                     callArguments(function.parameters, count),
                                 )
@@ -418,7 +433,7 @@ internal class MetadataWriter {
                             argumentDispatch(function.parameters) { count ->
                                 add(
                                     "(receiver as %T).%N(%L)",
-                                    ownerType(),
+                                    receiverType(function),
                                     function.name,
                                     callArguments(function.parameters, count),
                                 )
@@ -447,6 +462,9 @@ internal class MetadataWriter {
                 add("name = %S,\n", property.name)
                 add("type = ").typeRef(property.type).add(",\n")
                 add("isMutable = %L,\n", property.mutable)
+                property.constructorParameterIndex?.let { index ->
+                    add("constructorParameterIndex = %L,\n", index)
+                }
                 if (property.modifiers.isNotEmpty()) add("modifiers = ").modifierSet(property.modifiers).add(",\n")
                 if (property.annotations.isNotEmpty()) add("annotations = ").annotationList(property.annotations).add(",\n")
                 if (property.visibility != "PUBLIC") {
@@ -541,6 +559,15 @@ internal class MetadataWriter {
             add(")")
         }
     }
+
+    /**
+     * The type a generated lambda casts its receiver to.
+     *
+     * A top-level extension is called exactly like a member function, `(receiver as User).toDto()`,
+     * so the receiver is the extension's type rather than the class the metadata belongs to.
+     */
+    private fun receiverType(function: FunctionModel): TypeName =
+        function.extensionReceiver?.castTypeName() ?: ownerType()
 
     /** The argument list of an inlined call: each parameter cast back to its declared type. */
     private fun callArguments(parameters: List<ParameterModel>, count: Int = parameters.size): CodeBlock =

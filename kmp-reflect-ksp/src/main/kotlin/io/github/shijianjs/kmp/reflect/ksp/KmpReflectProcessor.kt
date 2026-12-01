@@ -13,6 +13,7 @@ import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
+import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.Modifier
 import com.squareup.kotlinpoet.FileSpec
 import java.io.OutputStreamWriter
@@ -70,6 +71,8 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
             // Re-typed inherited members, so `allFunctions()` reports `User` where the supertype wrote
             // `T`. Computed for every reflected class, not just proxied interfaces.
             model.inheritedFunctions = inheritedFunctions(declaration, model, reflectedNames, converter)
+            model.inheritedProperties = inheritedProperties(declaration, model, reflectedNames, converter)
+            model.sealedSubclassNames = sealedSubclasses(declaration, optIns.map { it.declaration })
             if (!model.isInterface) return@forEach
             // `null` means "no proxy"; the reason is already in the build log.
             val functions = planProxy(declaration, model, converter) ?: return@forEach
@@ -417,6 +420,61 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
                 .forEach(copied::add)
         }
         return copied.distinctBy { it.signature }
+    }
+
+    /**
+     * Direct subclasses of a `sealed` declaration, found by walking this module's source.
+     *
+     * KSP has no `sealedSubclasses` API. A hierarchy split across modules cannot be seen either, so
+     * this is "what this compilation knows", not a closed set — the reason it is documented as such.
+     */
+    private fun sealedSubclasses(
+        declaration: KSClassDeclaration,
+        candidates: List<KSClassDeclaration>,
+    ): List<String> {
+        if (Modifier.SEALED !in declaration.modifiers) return emptyList()
+        return candidates
+            .filter { candidate -> candidate.superTypes.any { it.resolve().declaration == declaration } }
+            .mapNotNull { candidate -> candidate.qualifiedName?.asString() }
+            .distinct()
+    }
+
+    /**
+     * Inherited properties re-typed in the context of [declaration], mirroring [inheritedFunctions].
+     *
+     * Same copy rules: a linkable supertype is followed at runtime through `reflectedSupertypes`, a
+     * generic or cross-module one gets a local copy with the arguments substituted.
+     */
+    private fun inheritedProperties(
+        declaration: KSClassDeclaration,
+        model: ClassModel,
+        reflectedNames: Set<String>,
+        converter: SymbolConverter,
+    ): List<PropertyModel> {
+        val declared = model.properties.map { it.name }.toSet()
+        val copied = mutableListOf<PropertyModel>()
+        ancestorsOf(declaration, converter).forEach { ancestor ->
+            val owner = ancestor.declaration
+            val ownerName = owner.qualifiedName?.asString() ?: return@forEach
+            if (ownerName == "kotlin.Any") return@forEach
+            if (owner.typeParameters.isEmpty() && ownerName in reflectedNames) return@forEach
+            owner.declarations
+                .filterIsInstance<KSPropertyDeclaration>()
+                .filter { property -> Modifier.PRIVATE !in property.modifiers && Modifier.PROTECTED !in property.modifiers }
+                .filter { property -> property.simpleName.asString() !in declared }
+                .mapNotNull { property ->
+                    runCatching { converter.inheritedPropertyModel(property, ancestor.substitutions) }
+                        .onFailure { error ->
+                            logger.warn(
+                                "kmp-reflect: could not re-type inherited '${property.simpleName}' of " +
+                                    "'${model.qualifiedName}': ${error.message}",
+                            )
+                        }
+                        .getOrNull()
+                }
+                .forEach(copied::add)
+        }
+        return copied.distinctBy { it.name }
     }
 
     /** The functions declared in this class's own body, without the inherited ones. */

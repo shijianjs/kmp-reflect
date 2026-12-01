@@ -24,6 +24,14 @@ public class KmpProperty(
     public val visibility: KmpVisibility = KmpVisibility.PUBLIC,
     public val isReadable: Boolean = true,
     public val isWritable: Boolean = false,
+    /**
+     * Position of the primary-constructor parameter that declares this property, or `null` when the
+     * property is declared in the class body or the constructor parameter is not a `val`/`var`.
+     *
+     * This is the link a serializer or ORM needs: given a constructor it can tell which arguments are
+     * stored where, instead of guessing from the parameter name.
+     */
+    public val constructorParameterIndex: Int? = null,
     private val getter: ((receiver: Any?) -> Any?)? = null,
     private val setter: ((receiver: Any?, value: Any?) -> Unit)? = null,
 ) {

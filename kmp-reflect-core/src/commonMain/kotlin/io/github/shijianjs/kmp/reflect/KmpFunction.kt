@@ -25,8 +25,12 @@ public typealias KmpSuspendFunctionInvoker = suspend (receiver: Any?, arguments:
  *
  * @property name the declared name.
  * @property returnType the declared return type.
- * @property parameters parameters in declaration order; extension receivers are not reflected as
- * functions at all in v0.1.
+ * @property parameters parameters in declaration order. The extension receiver is **not** one of
+ * them: for `fun User.toDto()` it is [extensionReceiver], and [invoke] takes the `User` as its
+ * `receiver`, exactly as a member function takes its instance.
+ * @property extensionReceiver the receiver a top-level extension function extends, or `null` for a
+ * member function. A member extension (`class A { fun User.foo() }`) has two receivers and is
+ * therefore described but not invokable.
  * @property typeParameters type parameters of the function itself.
  * @property modifiers declaration modifiers.
  * @property annotations annotations written on the function.
@@ -45,6 +49,7 @@ public class KmpFunction(
     public val annotations: List<KmpAnnotation> = emptyList(),
     public val visibility: KmpVisibility = KmpVisibility.PUBLIC,
     public val isInvokable: Boolean = true,
+    public val extensionReceiver: KmpTypeRef? = null,
     private val invoker: KmpFunctionInvoker? = null,
     private val suspendInvoker: KmpSuspendFunctionInvoker? = null,
 ) {

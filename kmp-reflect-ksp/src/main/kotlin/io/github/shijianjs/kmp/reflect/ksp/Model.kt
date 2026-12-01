@@ -113,6 +113,8 @@ internal class TypeModel(
 internal class AnnotationModel(
     val type: TypeModel,
     val arguments: List<Pair<String, AnnotationArgument>>,
+    /** Lower-cased use-site target (`field`, `get`, …), or `null` when none was written. */
+    val useSiteTarget: String? = null,
 )
 
 /** One annotation argument value. */
@@ -178,6 +180,8 @@ internal class FunctionModel(
     val isExtension: Boolean,
     /** `false` when no invocation lambda can be generated. */
     val invokable: Boolean,
+    /** The receiver a top-level extension extends; `null` for a member function. */
+    val extensionReceiver: TypeModel? = null,
 ) {
     /** Name plus parameter types, the same string [io.github.shijianjs.kmp.reflect.KmpFunction] exposes. */
     val signature: String
@@ -195,6 +199,8 @@ internal class PropertyModel(
     val visibility: String,
     val readable: Boolean,
     val writable: Boolean,
+    /** Position of the primary-constructor parameter declaring this property, or `null`. */
+    val constructorParameterIndex: Int? = null,
 )
 
 /** One reflected constructor. */
@@ -235,6 +241,10 @@ internal class ClassModel(
     /** Inherited functions re-typed in this class's context; empty when the supertypes are linkable. */
     var inheritedFunctions: List<FunctionModel> = emptyList(),
     val properties: List<PropertyModel>,
+    /** Inherited properties re-typed in this class's context; same rule as [inheritedFunctions]. */
+    var inheritedProperties: List<PropertyModel> = emptyList(),
+    /** Direct subclasses of a sealed type, in this module's source. */
+    var sealedSubclassNames: List<String> = emptyList(),
     val enumEntries: List<EnumEntryModel>,
     val companionQualifiedName: String?,
     val nestedQualifiedNames: List<String>,

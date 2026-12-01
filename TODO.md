@@ -88,24 +88,21 @@
 
 剩下的体积就是「被描述的成员本身」，再压只能少描述成员。
 
-### 值得做（5 项）
+### 已做：声明模型补全（2026-12-01，五项）
 
-- [ ] 1. **扩展函数的接收者与调用**（价值高 / 成本低）：`KmpFunction` 现在连接收者类型都没有，
-  `isInvokable` 恒为 `false`。加 `extensionReceiver: KmpTypeRef?`，invoker 生成
-  `{ receiver, args -> (receiver as User).toDto(…) }`。要区分**扩展接收者**与**成员扩展函数的分发接收者**。
-  注意：这只解决「调用」，代理仍不能转发扩展函数——接口没法 override 一个普通扩展。
-- [ ] 2. **sealed 子类发现**（高 / 中）：`KmpClass.sealedSubclasses`（沿用 `reflectedSupertypes` 的链接，
-  另留 `sealedSubclassNames`）。KSP 没有这个 API，要遍历源文件找 `superTypes` 直接指向它的类。
-  **只能看到本模块源码里的子类**，依赖里的看不见——文档必须写死，否则会被当成完整封闭集合。
-- [ ] 3. **use-site 注解**（高 / 低）：`KmpAnnotation.useSiteTarget: String?`（`field` / `get` / `set` /
-  `param` / `property` / `receiver`），取自 `KSAnnotation.useSiteTarget`，`null` 表示「按 `@Target` 的默认
-  位置」。ORM 与校验框架靠它区分同名注解，不能合并。
-- [ ] 4. **主构造参数 ↔ 属性关联**（高 / 低）：`KmpConstructor` 的参数加 `propertyName: String?`（或反过来的
-  `KmpProperty.constructorParameterIndex`）。序列化与 ORM 都需要「这个参数落到哪个属性」，现在只能靠名字猜。
-- [ ] 5. **`allProperties()` 与 `inheritedProperties`**（中 / 中）：和 `allFunctions()` 对称。属性只有声明
-  成员，继承链上的查不到；泛型父类型同样要按上下文替换（复用第 110 项的 `ancestorsOf` + `TypeModel.substitute`）。
+- [x] **扩展函数的接收者**：`KmpFunction.extensionReceiver`。评估时否掉了「可调用」——成员扩展有两个
+  receiver（类实例 + 扩展目标），invoker 只带一个；顶层扩展属于文件，不在本模型内。所以只记录接收者，
+  `isInvokable` 保持 `false`，`classModel` 也不再整体丢弃扩展函数。
+- [x] **sealed 子类**：`KmpClass.sealedSubclassNames` / `sealedSubclasses` / `isSealed`。遍历本模块源码找
+  `superTypes` 直接指向它的类；跨模块不可见，`limitations/types` 已写明。
+- [x] **use-site 注解**：`KmpAnnotation.useSiteTarget`（`field` / `get` / `set` / `param` / …），`null` 表示
+  源码没写。demo 的 `@field:Column("animal_kind")` 有断言。
+- [x] **主构造参数 ↔ 属性**：`KmpProperty.constructorParameterIndex`，只有 `val` / `var` 参数才有。
+- [x] **`allProperties()` 与 `inheritedProperties`**：与 `allFunctions()` 对称，泛型父类型同样按上下文替换。
+  过程中修掉一个真 bug：继承 `kotlin.Enum` 的 `name` / `ordinal` 带 `@IntrinsicConstEvaluation`（stdlib 的
+  internal 注解），会让生成代码编译失败；`annotationsOf` 现在跳过「生成代码无法引用的注解」。
 
-这五项的共同点：补的都是**元数据缺失**，不是便利，也不是「像 JVM」——四个平台都能生成同样的代码。
+这五项补的都是**元数据缺失**，不是便利，也不是「像 JVM」——四个平台生成的是同样的代码。
 
 ### 已否决（2026-12-01 评估，附理由）
 

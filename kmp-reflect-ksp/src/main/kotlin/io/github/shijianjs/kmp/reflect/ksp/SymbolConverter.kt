@@ -1,10 +1,12 @@
 package io.github.shijianjs.kmp.reflect.ksp
 
+import com.google.devtools.ksp.getVisibility
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSDeclaration
+import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.KSType
@@ -86,15 +88,30 @@ internal class SymbolConverter(
             val name = argument.name?.asString() ?: return@mapNotNull null
             name to argumentModel(argument.value, annotation)
         }
-        return AnnotationModel(type, arguments)
+        // `FIELD`, `GET`, … becomes `field`, `get`, …: the same spelling the source used.
+        return AnnotationModel(type, arguments, annotation.useSiteTarget?.toString()?.lowercase())
     }
 
-    /** Converts the declaration annotations of [declaration], skipping the processor's own markers. */
+    /**
+     * Converts the declaration annotations of [declaration], skipping the processor's own markers and
+     * any annotation the generated code could not name.
+     *
+     * That second filter matters for inherited members: `kotlin.Enum`'s `name` and `ordinal` carry
+     * `@IntrinsicConstEvaluation`, which is `internal` to the standard library — recording it makes the
+     * generated file fail to compile. A non-public annotation declared **in this module** is kept, since
+     * the generated file is in the same module and can name it.
+     */
     fun annotationsOf(declaration: KSDeclaration): List<AnnotationModel> =
         declaration.annotations
             .filterNot { it.shortName.asString() in SELF_ANNOTATION_COERCIONS }
+            .filter { annotation -> annotation.isReferencable() }
             .map { annotationModel(it) }
             .toList()
+
+    private fun KSAnnotation.isReferencable(): Boolean {
+        val annotationDeclaration = annotationType.resolve().declaration
+        return annotationDeclaration.containingFile != null || annotationDeclaration.getVisibility() == Visibility.PUBLIC
+    }
 
     private fun argumentModel(value: Any?, owner: KSAnnotation): AnnotationArgument = when (value) {
         is String -> AnnotationArgument.Text(value)
@@ -206,16 +223,29 @@ internal class SymbolConverter(
             // exist on every enum, so reflecting them would only add noise.
             .filterNot { kind == "ENUM_CLASS" && it.simpleName.asString() in ENUM_SYNTHETIC_FUNCTIONS }
             .filter { memberVisible(it, membersVisible) }
-            .filter { it.extensionReceiver == null }
+            // Extension functions are kept: the receiver type is metadata a framework can use, and
+            // the function is simply not invokable (see `functionModel`).
             .map { functionModel(it) }
             .toList()
+        // Only a `val`/`var` constructor parameter is backed by a property. Recording its position is
+        // what lets a serializer map a constructor argument to the field it lands in.
+        val constructorParameterIndices = declaration.primaryConstructor?.parameters
+            ?.mapIndexedNotNull { index, parameter ->
+                if (parameter.isVal || parameter.isVar) {
+                    parameter.name?.asString()?.let { name -> name to index }
+                } else {
+                    null
+                }
+            }
+            ?.toMap()
+            .orEmpty()
         val properties = declarations
             .filterIsInstance<KSPropertyDeclaration>()
             // `entries`, `name` and `ordinal` come from the compiler on every enum.
             .filterNot { kind == "ENUM_CLASS" && it.simpleName.asString() in ENUM_SYNTHETIC_PROPERTIES }
             .filter { memberVisible(it, membersVisible) }
             .filter { it.extensionReceiver == null }
-            .map { propertyModel(it) }
+            .map { propertyModel(it, constructorParameterIndices[it.simpleName.asString()]) }
             .toList()
 
         val nested = declarations.filterIsInstance<KSClassDeclaration>()
@@ -312,11 +342,17 @@ internal class SymbolConverter(
         val returnType = declaration.returnType?.resolve()?.let { typeModel(it) } ?: unitType()
         val typeParameters = declaration.typeParameters.map { typeParameterModel(it) }
         val isSuspend = Modifier.SUSPEND in declaration.modifiers
+        val extensionReceiver = declaration.extensionReceiver?.resolve()?.let { typeModel(it) }
+        // An extension inside a class body has two receivers — the class instance and the extension
+        // receiver — and the invoker signature only carries one, so it is described but not callable.
+        // A *top-level* extension would be callable (`(receiver as User).toDto()`), but it belongs to a
+        // file, which this model does not describe.
         // `suspend` does not block invocation: the writer emits a `suspend` lambda for it, and the
         // runtime exposes `invokeSuspend`. Only type parameters make a call impossible to inline.
         val invokable = typeParameters.isEmpty() &&
             parameters.none { it.type.usesTypeParameter } &&
-            !returnType.usesTypeParameter
+            !returnType.usesTypeParameter &&
+            extensionReceiver == null
         return FunctionModel(
             name = declaration.simpleName.asString(),
             returnType = returnType,
@@ -329,6 +365,7 @@ internal class SymbolConverter(
             isAbstract = declaration.isAbstract,
             isExtension = declaration.extensionReceiver != null,
             invokable = invokable,
+            extensionReceiver = extensionReceiver,
         )
     }
 
@@ -379,7 +416,36 @@ internal class SymbolConverter(
         )
     }
 
-    private fun propertyModel(declaration: KSPropertyDeclaration): PropertyModel {
+    /**
+     * An inherited property re-typed with [substitutions]: `interface Box<T> { val item: T }` read
+     * through `Box<User>` gives `val item: User`.
+     *
+     * Accessors are regenerated rather than reused, because whether they can be generated depends on
+     * the substituted type, not the declared one.
+     */
+    fun inheritedPropertyModel(
+        property: KSPropertyDeclaration,
+        substitutions: Map<String, TypeModel>,
+    ): PropertyModel {
+        val model = propertyModel(property)
+        val type = model.type.substitute(substitutions)
+        val closed = !type.usesTypeParameter
+        return PropertyModel(
+            name = model.name,
+            type = type,
+            mutable = model.mutable,
+            modifiers = model.modifiers,
+            annotations = model.annotations,
+            visibility = model.visibility,
+            readable = model.readable && closed,
+            writable = model.writable && closed,
+        )
+    }
+
+    private fun propertyModel(
+        declaration: KSPropertyDeclaration,
+        constructorParameterIndex: Int? = null,
+    ): PropertyModel {
         val type = declaration.type.resolve().let { typeModel(it) }
         // A property is reachable only through its accessors, and the generated file is outside the
         // class: an accessor that is `private` or `protected` there is as good as absent.
@@ -402,6 +468,7 @@ internal class SymbolConverter(
             visibility = visibilityName(declaration),
             readable = readable,
             writable = writable,
+            constructorParameterIndex = constructorParameterIndex,
         )
     }
 

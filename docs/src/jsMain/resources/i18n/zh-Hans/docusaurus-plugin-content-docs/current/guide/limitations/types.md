@@ -59,6 +59,14 @@ KmpClasses.of(UserApi::class).allFunctions().first { it.name == "find" }.returnT
 
 替换后仍然留下的类型参数——`Repo<T> : Crud<T>` 被反射成 `Repo<*>`——就还是 `T`，成员会被描述但不可调用。
 
+## sealed 层级
+
+`sealedSubclassNames` 列出**本模块源码**里能找到的直接子类，`sealedSubclasses` 把其中参与反射的解析成
+`KmpClass`，`isSealed` 是修饰符的快捷判断。两条限制：
+
+- **别的模块**里的子类不在列表里——处理器只遍历给它的源码，跨模块拆开的层级看起来会比实际小；
+- 只列直接子类。要整棵树就沿 `sealedSubclasses` 递归，并在模块边界处接受它会断掉。
+
 ## 声明自身的泛型
 
 `Box<T>` 和其它类一样被反射：类型参数、上界、以及类型里出现 `T` 的成员。做不到的是**实例化**它：

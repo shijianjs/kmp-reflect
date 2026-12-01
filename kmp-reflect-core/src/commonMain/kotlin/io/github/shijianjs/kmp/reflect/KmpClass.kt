@@ -55,7 +55,16 @@ public class KmpClass(
     public val functions: List<KmpFunction> = emptyList(),
     public val inheritedFunctions: List<KmpFunction> = emptyList(),
     public val properties: List<KmpProperty> = emptyList(),
+    public val inheritedProperties: List<KmpProperty> = emptyList(),
     public val enumEntries: List<KmpEnumEntry> = emptyList(),
+    /**
+     * Direct subclasses of a `sealed` type, as qualified names.
+     *
+     * Only subclasses written in the module that ran the processor are here: a sealed hierarchy split
+     * across modules looks complete but is not. Use [sealedSubclasses] to get the ones that were
+     * reflected, or this list when you need the names regardless.
+     */
+    public val sealedSubclassNames: List<String> = emptyList(),
     public val companion: KmpClass? = null,
     public val nestedClasses: List<KmpClass> = emptyList(),
     public val objectInstance: Any? = null,
@@ -159,6 +168,36 @@ public class KmpClass(
             (kmpClass.functions + kmpClass.inheritedFunctions).forEach { function ->
                 val signature = function.signature
                 if (seen.add(signature)) result += function
+            }
+            kmpClass.reflectedSupertypes.forEach(::collect)
+        }
+        collect(this)
+        return result
+    }
+
+    /** The reflected direct subclasses of a `sealed` type; subclasses not reflected here are skipped. */
+    public val sealedSubclasses: List<KmpClass>
+        get() = sealedSubclassNames.mapNotNull { name -> KmpClasses.byNameOrNull(name) }
+
+    /** Whether the declaration is `sealed`. */
+    public val isSealed: Boolean
+        get() = KmpModifier.SEALED in modifiers
+
+    /**
+     * Every property declared here, inherited here, or declared by a reflected supertype.
+     *
+     * The mirror of [allFunctions]: [inheritedProperties] comes first after the declared ones because
+     * those entries are already re-typed in this class's context, and a property is deduplicated by
+     * name so an override does not appear twice.
+     */
+    public fun allProperties(): List<KmpProperty> {
+        val seen = mutableSetOf<String>()
+        val result = mutableListOf<KmpProperty>()
+        val visited = mutableSetOf<String>()
+        fun collect(kmpClass: KmpClass) {
+            if (!visited.add(kmpClass.qualifiedName)) return
+            (kmpClass.properties + kmpClass.inheritedProperties).forEach { property ->
+                if (seen.add(property.name)) result += property
             }
             kmpClass.reflectedSupertypes.forEach(::collect)
         }

@@ -21,8 +21,8 @@
 
 | 状态 | 数量 |
 |---|---:|
-| 总计 | 20 |
-| 已完成 | 19 |
+| 总计 | 21 |
+| 已完成 | 20 |
 | 明确不做 | 1 |
 | 待完成 | 0 |
 
@@ -353,7 +353,7 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
 `[style]` 只有 `BODY`、页面 shadow 2 份、两个 `<vaadin-button>` background `rgb(37, 99, 235)`、状态行
 `Clicks: 0`），切语言后就地变成「1. 被封装出来的元素 / 点击次数: 0 / EN」，无 console error、无失败请求。
 
-### S. v0.2 审查修正（20，2026-11-22 追加）
+### S. v0.2 审查修正（21，2026-11-22 追加）
 
 来源：2026-11-22 对项目代码的一轮审查（另一 AI 的评价 + 逐条核对源码）。核对结论：确认真问题 6 项，
 已覆盖 1 项（`KmpTypeRef` 早已保留 `arguments` / `variance` / star / type parameter，运行时只用于
@@ -470,6 +470,12 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
   可操作的理由。`ProxyWriter` 不再按 `kmpClass.functions[index]` 取元数据，改成构造
   `allFunctions().associateBy { it.signature }` 后按签名取。demo 新增 `RemoteService` / `UserService`
   （`UserService : RemoteService`）与对应断言。（第 110 项把「父接口同模块」「不许泛型」两条放宽了。）
+- 112 **声明模型补全五项**：扩展函数记录 `extensionReceiver`（成员扩展不可调用，两个 receiver）；
+  `sealedSubclassNames` / `sealedSubclasses` / `isSealed`（遍历本模块源码找直接子类，跨模块不可见）；
+  `KmpAnnotation.useSiteTarget`；`KmpProperty.constructorParameterIndex`；`allProperties()` +
+  `inheritedProperties`（与 `allFunctions()` 对称，复用 `ancestorsOf` + `TypeModel.substitute`）。
+  顺带修掉继承 `kotlin.Enum` 时把 `@IntrinsicConstEvaluation`（stdlib internal）写进产物的编译失败：
+  `annotationsOf` 现在跳过生成代码无法引用的注解。
 - 110 **泛型父类型：继承成员按子类上下文重新定型**：`ancestorsOf` 沿 `superTypes` 递归收集祖先并逐层合并
   实参，`TypeModel.substitute` 递归替换（嵌套泛型、可空、投影都保留），结果写进 `KmpClass.inheritedFunctions`；
   代理与 `allFunctions()` 都读它，所以 `UserApi : Crud<User>` 的 `find` 是 `User` 而不是 `T`。KSP 的

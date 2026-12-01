@@ -33,9 +33,10 @@ reflected.
 
 | Member | Carried |
 | --- | --- |
-| Function | name, return type, parameters (name, type, vararg flag, default flag, annotations), type parameters, modifiers, annotations, visibility, `suspend` flag, invokability, invoker |
-| Property | name, type, mutability, modifiers, annotations, visibility, getter invoker |
+| Function | name, return type, parameters (name, type, vararg flag, default flag, annotations), type parameters, modifiers, annotations, visibility, `suspend` flag, invokability, invoker, **extension receiver** (for a member extension) |
+| Property | name, type, mutability, modifiers, annotations, visibility, getter/setter invoker, **primary-constructor parameter index** when the property is declared by one |
 | Constructor | parameters as above |
+| Annotation | type, literal arguments, **use-site target** (`field`, `get`, `param`, …) or `null` when none was written |
 | Type parameter | name, bounds, variance |
 
 What is **not** carried:
@@ -71,7 +72,7 @@ nothing they cannot check at compile time:
 | Non-null argument for a nullable parameter | accepted; only a null for a non-null parameter fails |
 | `suspend` function through `invoke` | `KmpReflectException`, use `invokeSuspend` |
 | Generic member (`List<T>`, `T`) | recorded, **not** invokable |
-| Extension function | recorded, **not** invokable |
+| Member extension function | receiver recorded, **not** invokable: it has two receivers (the class and the extension target) and the invoker carries one |
 | Abstract function | no invoker exists — there is no body to call |
 
 An invokable function round-trips the receiver through the declared class, so an object of a subclass
