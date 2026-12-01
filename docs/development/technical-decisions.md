@@ -77,6 +77,9 @@
   阻塞在协程里。这一条是 Feign 风格客户端（`demo` 的 `rest` 包）成立的前提。
 - 代理的 override 不写默认值（Kotlin 不允许覆盖时再声明默认值）：接口上的尾部默认值由调用点按接口声明
   解析，代理收到的永远是补齐后的实参。
+- 代理覆盖**继承来的抽象成员**，但父接口必须在同模块参与反射：生成的 `kmpClass_X` 是 `internal`，跨模块
+  拿不到。代理按 `KmpFunction.signature` 在 `kmpClass.allFunctions()` 里定位成员（不再按下标查
+  `functions`），所以接口与父接口都不许是泛型 —— 类型参数没有被替换，签名对不上。
 
 ## 7. classpath 资源
 

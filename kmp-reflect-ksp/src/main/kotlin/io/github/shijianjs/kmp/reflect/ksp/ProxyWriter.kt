@@ -5,8 +5,11 @@ import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.MAP
 import com.squareup.kotlinpoet.ParameterSpec
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeSpec
 
 /**
@@ -19,7 +22,7 @@ import com.squareup.kotlinpoet.TypeSpec
 internal class ProxyWriter(private val metadataWriter: MetadataWriter) {
     /** The file carrying the proxy class for [model], whose `proxyable` flag must be `true`. */
     fun file(model: ClassModel): FileSpec {
-        val functions = model.functions.withIndex().filter { (_, function) -> function.isAbstract }
+        val functions = model.proxyFunctions
         val proxy = TypeSpec.classBuilder(proxyClassName(model.qualifiedName))
             .addModifiers(KModifier.INTERNAL)
             .addSuperinterface(model.ownerType())
@@ -39,10 +42,17 @@ internal class ProxyWriter(private val metadataWriter: MetadataWriter) {
                     .initializer("handler")
                     .build(),
             )
-        functions.forEach { (index, function) ->
+        // Members inherited from a reflected supertype are not in `kmpClass.functions`, so the proxy
+        // resolves by signature against `allFunctions()` instead of indexing the declared list.
+        proxy.addProperty(
+            PropertySpec.builder("kmpFunctions", MAP.parameterizedBy(STRING, KmpNames.KMP_FUNCTION), KModifier.PRIVATE)
+                .initializer("kmpClass.allFunctions().associateBy { it.signature }")
+                .build(),
+        )
+        functions.forEachIndexed { index, function ->
             proxy.addProperty(
                 PropertySpec.builder(accessorName(index), KmpNames.KMP_FUNCTION, KModifier.PRIVATE)
-                    .initializer("kmpClass.functions[%L]", index)
+                    .initializer("kmpFunctions.getValue(%S)", function.signature)
                     .build(),
             )
             proxy.addFunction(overrideFunction(model, function, index))

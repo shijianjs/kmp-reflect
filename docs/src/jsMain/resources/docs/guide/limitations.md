@@ -49,7 +49,8 @@ flowchart TD
 ## Proxies
 
 - Interfaces only, function-only, no type parameters; `suspend` members are supported and go through
-  the handler's suspend entry point. See [Dynamic proxy](proxy.md) for the exact rule.
+  the handler's suspend entry point. Inherited members are proxied only when the supertype is reflected
+  in the same module. See [Dynamic proxy](proxy.md) for the exact rule.
 - No properties are forwarded in v0.1, not even concrete ones — a proxy cannot satisfy the compiler
   without also guessing their storage.
 

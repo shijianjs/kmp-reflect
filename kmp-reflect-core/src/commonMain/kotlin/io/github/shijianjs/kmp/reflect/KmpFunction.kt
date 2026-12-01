@@ -78,9 +78,11 @@ public class KmpFunction(
      * Name plus parameter types, e.g. `greet(kotlin.String, kotlin.Int)`.
      *
      * Used to tell an override from an overload when [KmpClass.allFunctions] merges a hierarchy:
-     * the same signature declared twice is one function, a different one is a second overload.
+     * the same signature declared twice is one function, a different one is a second overload. A
+     * generated proxy also matches the member it overrides to its metadata by this string, which is
+     * why it is public: the lookup happens in the consumer's module.
      */
-    internal val signature: String
+    public val signature: String
         get() = "$name(${parameters.joinToString(", ") { it.type.qualifiedName }})"
 
     /**

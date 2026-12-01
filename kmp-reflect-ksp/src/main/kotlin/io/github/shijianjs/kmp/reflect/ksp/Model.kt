@@ -138,7 +138,11 @@ internal class FunctionModel(
     val isExtension: Boolean,
     /** `false` when no invocation lambda can be generated. */
     val invokable: Boolean,
-)
+) {
+    /** Name plus parameter types, the same string [io.github.shijianjs.kmp.reflect.KmpFunction] exposes. */
+    val signature: String
+        get() = "$name(${parameters.joinToString(", ") { it.type.qualifiedName }})"
+}
 
 /** One reflected property. */
 internal class PropertyModel(
@@ -196,6 +200,11 @@ internal class ClassModel(
     val isInterface: Boolean,
     /** Set by the processor once proxy generation is decided; read by the metadata writer. */
     var proxyable: Boolean = false,
+    /**
+     * The members the generated proxy has to override, in declaration order: this interface's own
+     * abstract functions plus those inherited from reflected supertypes.
+     */
+    var proxyFunctions: List<FunctionModel> = emptyList(),
 ) {
     /** The name of the top-level value this class's metadata is generated into. */
     val valueName: String = metadataValueName(qualifiedName)

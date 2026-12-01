@@ -12,6 +12,7 @@ import com.google.devtools.ksp.symbol.KSAnnotation
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSFile
+import com.google.devtools.ksp.symbol.KSTypeParameter
 import com.squareup.kotlinpoet.FileSpec
 import java.io.OutputStreamWriter
 import java.nio.charset.StandardCharsets
@@ -62,12 +63,16 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
         }
         if (models.isEmpty()) return emptyList()
 
+        val modelsByName = models.associateBy { it.qualifiedName }
         models.forEach { model ->
             if (!model.isInterface) return@forEach
             val declaration = optIns.firstOrNull { optIn ->
                 optIn.declaration.qualifiedName?.asString() == model.qualifiedName
-            }?.declaration
-            model.proxyable = declaration != null && isProxyable(declaration, model)
+            }?.declaration ?: return@forEach
+            // `null` means "no proxy"; the reason is already in the build log.
+            val functions = planProxy(declaration, model, modelsByName) ?: return@forEach
+            model.proxyable = true
+            model.proxyFunctions = functions
         }
 
         writeMetadata(models, optIns.map { optIn -> optIn.declaration })
@@ -233,43 +238,73 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
             ?.value as? Boolean
 
     /**
-     * A proxy is only generated when the interface's *declared* abstract members are all functions
-     * this metadata can describe: no properties, no type parameters, and no inherited abstract member
-     * without its own entry. `suspend` members are fine — the override keeps the modifier and the
-     * handler answers through its own suspend entry point.
+     * The members a generated proxy for [declaration] would override, or `null` when none can be
+     * generated.
+     *
+     * The list covers this interface's own abstract functions **and** the ones inherited from
+     * supertypes reflected in the same module — which is why the lookup goes through [modelsByName]
+     * instead of [model]: the inherited member's metadata lives in the supertype's model, and
+     * `KmpClass.allFunctions` is what finds it again at runtime. A supertype from another module is
+     * refused, because its metadata value is `internal` there and the proxy would have no
+     * `KmpFunction` to hand the handler.
+     *
+     * `suspend` members are fine: the override keeps the modifier and the handler answers through its
+     * own suspend entry point.
      */
-    private fun isProxyable(declaration: KSClassDeclaration, model: ClassModel): Boolean {
+    private fun planProxy(
+        declaration: KSClassDeclaration,
+        model: ClassModel,
+        modelsByName: Map<String, ClassModel>,
+    ): List<FunctionModel>? {
         val abstractFunctions = declaration.getAllFunctions().filter { it.isAbstract }.toList()
-        // KSP has no `isAbstract` on properties; comparing counts is cheaper and safer: any property
-        // the metadata does not describe is either inherited or abstract, and both block a proxy.
-        val allProperties = declaration.getAllProperties().toList()
         if (abstractFunctions.isEmpty()) {
             logger.info("kmp-reflect: '${model.qualifiedName}' has no abstract function; no proxy generated.")
-            return false
+            return null
         }
-        if (allProperties.isNotEmpty()) {
+        // KSP has no `isAbstract` on properties; comparing counts is cheaper and safer: any property
+        // the metadata does not describe is either inherited or abstract, and both block a proxy.
+        if (declaration.getAllProperties().toList().isNotEmpty()) {
             logger.warn(
                 "kmp-reflect: '${model.qualifiedName}' declares properties, which proxies do not " +
                     "support in v0.1; no proxy generated.",
                 declaration,
             )
-            return false
+            return null
         }
-        val inherited = abstractFunctions.filter {
-            it.parentDeclaration?.qualifiedName?.asString() != model.qualifiedName
-        }
-        if (inherited.isNotEmpty()) {
+        val unreachableSupertype = abstractFunctions
+            .filter { function -> function.parentDeclaration?.qualifiedName?.asString() != model.qualifiedName }
+            .filter { function -> function.parentDeclaration?.qualifiedName?.asString()?.let(modelsByName::get) == null }
+            .map { function -> function.parentDeclaration?.qualifiedName?.asString() }
+            .distinct()
+        if (unreachableSupertype.isNotEmpty()) {
             logger.warn(
-                "kmp-reflect: '${model.qualifiedName}' inherits abstract members " +
-                    "(${inherited.joinToString { it.simpleName.asString() }}); no proxy generated.",
+                "kmp-reflect: '${model.qualifiedName}' inherits abstract members from " +
+                    "(${unreachableSupertype.joinToString()}), which ${if (unreachableSupertype.size == 1) "is" else "are"} " +
+                    "not reflected in this module; no proxy generated. Reflect the supertype here, or " +
+                    "declare the members on this interface.",
                 declaration,
             )
-            return false
+            return null
+        }
+        val genericSupertype = (abstractFunctions.map { it.parentDeclaration } + declaration)
+            .mapNotNull { it?.qualifiedName?.asString() }
+            .distinct()
+            .mapNotNull(modelsByName::get)
+            .filter { it.typeParameters.isNotEmpty() }
+        if (genericSupertype.isNotEmpty()) {
+            logger.warn(
+                "kmp-reflect: '${model.qualifiedName}' is generic itself or extends a generic interface " +
+                    "(${genericSupertype.joinToString { it.qualifiedName }}); a proxy cannot forward " +
+                    "members whose types are not substituted. No proxy generated.",
+                declaration,
+            )
+            return null
         }
         val unsupported = abstractFunctions.filter { function ->
-            function.typeParameters.isNotEmpty() ||
-                function.parameters.any { it.type.resolve().declaration is com.google.devtools.ksp.symbol.KSTypeParameter } ||
-                function.returnType?.resolve()?.declaration is com.google.devtools.ksp.symbol.KSTypeParameter
+            function.extensionReceiver != null ||
+                function.typeParameters.isNotEmpty() ||
+                function.parameters.any { it.type.resolve().declaration is KSTypeParameter } ||
+                function.returnType?.resolve()?.declaration is KSTypeParameter
         }
         if (unsupported.isNotEmpty()) {
             logger.warn(
@@ -277,23 +312,27 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
                     "(${unsupported.joinToString { it.simpleName.asString() }}); no proxy generated.",
                 declaration,
             )
-            return false
+            return null
         }
-        val missingMetadata = abstractFunctions.any { function ->
-            model.functions.none { candidate ->
+
+        val functions = abstractFunctions.mapNotNull { function ->
+            val owner = function.parentDeclaration?.qualifiedName?.asString()
+            val ownerModel = if (owner == model.qualifiedName) model else owner?.let(modelsByName::get)
+            ownerModel?.functions?.firstOrNull { candidate ->
                 candidate.name == function.simpleName.asString() &&
                     candidate.parameters.size == function.parameters.size &&
                     candidate.invokable
             }
-        }
-        if (missingMetadata) {
+        }.distinctBy { it.signature }.toList()
+
+        if (functions.size != abstractFunctions.size) {
             logger.warn(
                 "kmp-reflect: '${model.qualifiedName}' has members without generated metadata; no proxy generated.",
                 declaration,
             )
-            return false
+            return null
         }
-        return true
+        return functions
     }
 }
 

@@ -21,8 +21,8 @@
 
 | 状态 | 数量 |
 |---|---:|
-| 总计 | 17 |
-| 已完成 | 16 |
+| 总计 | 18 |
+| 已完成 | 17 |
 | 明确不做 | 1 |
 | 待完成 | 0 |
 
@@ -353,7 +353,7 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
 `[style]` 只有 `BODY`、页面 shadow 2 份、两个 `<vaadin-button>` background `rgb(37, 99, 235)`、状态行
 `Clicks: 0`），切语言后就地变成「1. 被封装出来的元素 / 点击次数: 0 / EN」，无 console error、无失败请求。
 
-### S. v0.2 审查修正（17，2026-11-22 追加）
+### S. v0.2 审查修正（18，2026-11-22 追加）
 
 来源：2026-11-22 对项目代码的一轮审查（另一 AI 的评价 + 逐条核对源码）。核对结论：确认真问题 6 项，
 已覆盖 1 项（`KmpTypeRef` 早已保留 `arguments` / `variance` / star / type parameter，运行时只用于
@@ -464,6 +464,12 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
   与 `data/` 资源，唯一应用 KSP 的 demo 模块）、`demo`（页面 + `commonTest` + `serverTest`，不再跑 KSP）。
   `DemoReflection` 因此成了 `demo` 眼里的普通依赖符号，105 的 `demoModule()` expect/actual 桥与六个 actual
   全部删除。新增子工程后两份 npm 锁重新刷新。
+- 109 **代理支持继承来的抽象成员**：`KmpFunction.signature` 提升为 public；`ClassModel` 增加
+  `proxyFunctions`，`isProxyable` 重写成 `planProxy`（返回要 override 的成员列表）——继承成员从**声明它的
+  接口**的 model 里取 `FunctionModel`，并要求父接口同模块参与反射、接口与父接口都不是泛型，拒绝时给出
+  可操作的理由。`ProxyWriter` 不再按 `kmpClass.functions[index]` 取元数据，改成构造
+  `allFunctions().associateBy { it.signature }` 后按签名取。demo 新增 `RemoteService` / `UserService`
+  （`UserService : RemoteService`）与对应断言。
 
 验证（102）：`:kmp-reflect-ksp:test` 4 条用例全绿（`logo.png` → `image/png`、`report.docx` → 对应
 OpenXML 类型、`Main.kt` → `text/x-kotlin`、未知扩展名与无扩展名回落 octet-stream）。demo 的资源断言
@@ -478,6 +484,11 @@ server engine，所以 JS 目标不含这份测试。过程中踩到两点：`st
 `startSuspend` / `stopSuspend`。MockEngine 侧断言 URL 拼装、方法、`Content-Type`、头与「尾随默认值由
 调用点补齐」。新增 Wasm 依赖后 `kotlinWasmUpgradePackageLock` 刷新了 `kotlin-js-store/wasm/package-lock.json`，
 `kotlinUpgradePackageLock` 刷新了 JS 侧那份。
+
+验证（109）：`:demo:allTests`（JVM / JS 浏览器 / Wasm(Node) / mingwX64）与 `:demo:jsBrowserTest` 全绿。
+新增用例 `UserService : RemoteService`：`isProxyable` 为真、`allFunctions()` 同时含 `ping` 与 `user`，
+代理调用继承来的 `ping()` 与声明的 `user(7)` 都走到 handler，且 handler 拿到的是各自那条 `KmpFunction`
+（断言记录到 `ping/0` 与 `user/1`）。生成物里代理构造了 `kmpFunctions` 映射，按签名取成员。
 
 验证（105–107）：`:demo:allTests`（JVM / JS 浏览器 / Wasm(Node) / mingwX64）与 `:demo:jsBrowserTest` 全绿。
 新增断言：跨模块的 `@Api`（`demo-annotations` 模块）与两层链 `@RemoteApi` → `@Api` 覆盖的

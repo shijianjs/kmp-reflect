@@ -15,8 +15,19 @@ JVM 的 `Proxy.newProxyInstance` 在别的目标上不存在。这里的做法�
 - 接口本身参与反射（`@KmpReflect` 或 `KmpReflectable`）；
 - 至少有 1 个抽象函数；
 - **完全没有**属性，连具体属性也不行；
-- 所有抽象成员都声明在该接口自身，不是从父类型继承来的；
+- 继承来的抽象成员，其父接口也必须在**本模块**参与反射 —— 父接口在别的模块时，它的元数据是
+  `internal`，本模块拿不到；
+- 接口自身与参与反射的父接口都不是泛型 —— 代理无法替换类型参数；
 - 没有涉及类型参数的成员。
+
+继承可以任意多层：生成的代理会一起 override 继承来的成员，并通过 `KmpClass.allFunctions()` 找到它们的
+`KmpFunction`，所以 handler 看到的成员和声明在子接口上一样。
+
+```kotlin
+@KmpReflect interface RemoteService { suspend fun ping(): String }
+@KmpReflect interface UserService : RemoteService { suspend fun user(id: Int): String }
+// UserService 的代理同时覆盖 ping() 与 user()。
+```
 
 任一条件不满足就不会生成代理类、`KmpClass.isProxyable` 为 `false`、`newProxy` 抛出
 `KmpReflectException`，同时处理器会打印一条说明原因的警告。

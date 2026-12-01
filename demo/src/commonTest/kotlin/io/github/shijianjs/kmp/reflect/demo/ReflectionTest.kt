@@ -24,7 +24,9 @@ import io.github.shijianjs.kmp.reflect.demo.model.Shape
 import io.github.shijianjs.kmp.reflect.demo.model.Speaker
 import io.github.shijianjs.kmp.reflect.demo.model.Specimen
 import io.github.shijianjs.kmp.reflect.demo.model.Toolbox
+import io.github.shijianjs.kmp.reflect.demo.model.UserService
 import io.github.shijianjs.kmp.reflect.proxy.KmpInvocationHandler
+import io.github.shijianjs.kmp.reflect.proxy.KmpProxy
 import io.github.shijianjs.kmp.reflect.resource.KmpResources
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -56,10 +58,10 @@ class ReflectionTest {
 
     @Test
     fun `module registers every reflected class`() {
-        // Person, its companion, Greeter, AsyncGreeter, DemoApi, Shape, Toolbox, Calculator, Machine,
-        // Library, Library.Shelf, Scoped, Box, OuterWork, OuterWork.Inner, Meters, Speaker, Formatter
-        // and Specimen
-        assertEquals(19, KmpClasses.size)
+        // Person, its companion, Greeter, AsyncGreeter, DemoApi, RemoteService, UserService, Shape,
+        // Toolbox, Calculator, Machine, Library, Library.Shelf, Scoped, Box, OuterWork,
+        // OuterWork.Inner, Meters, Speaker, Formatter and Specimen
+        assertEquals(21, KmpClasses.size)
         assertNotNull(KmpClasses.byNameOrNull("$model.Person"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Person.Companion"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Library.Shelf"))
@@ -105,6 +107,32 @@ class ReflectionTest {
         assertEquals("$model.Person.Companion", companion.qualifiedName)
         assertNotNull(companion.function("create", 1))
         assertEquals("human", companion.property("SPECIES")?.get(companion.objectInstance))
+    }
+
+    @Test
+    fun `proxy covers members inherited from another reflected interface`() {
+        val service = KmpClasses.of(UserService::class)
+        assertTrue(service.isProxyable)
+        // `allFunctions` merges the declared member with the one inherited from `RemoteService`.
+        assertEquals(setOf("ping", "user"), service.allFunctions().map { it.name }.toSet())
+
+        val calls = mutableListOf<String>()
+        val proxy = KmpProxy.create<UserService>(
+            object : KmpInvocationHandler {
+                override fun invoke(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? =
+                    error("this interface has no synchronous members")
+
+                override suspend fun invokeSuspend(proxy: Any?, function: KmpFunction, args: List<Any?>): Any? {
+                    calls += "${function.name}/${function.parameters.size}"
+                    return "ok ${function.name}"
+                }
+            },
+        )
+
+        // The inherited member goes through the same handler contract, with its own metadata.
+        assertEquals("ok ping", runSuspend { proxy.ping() })
+        assertEquals("ok user", runSuspend { proxy.user(7) })
+        assertEquals(listOf("ping/0", "user/1"), calls)
     }
 
     @Test

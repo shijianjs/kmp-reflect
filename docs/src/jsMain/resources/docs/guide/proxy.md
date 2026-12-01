@@ -16,8 +16,20 @@ A proxy is generated when **all** of these hold:
 - the interface is reflected (`@KmpReflect` or `KmpReflectable`);
 - it has at least one abstract function;
 - it declares **no** properties at all — not even concrete ones;
-- every abstract member is declared on the interface itself, not inherited from an unreflected supertype;
+- inherited abstract members come from supertypes reflected in **this module** — their metadata has to be
+  reachable, and a supertype from another module keeps it `internal`;
+- neither the interface nor a reflected supertype is generic — a proxy cannot substitute type parameters;
 - no member mentions a type parameter.
+
+Inheritance works to any depth: the generated proxy overrides the inherited members too, and finds
+their `KmpFunction` through `KmpClass.allFunctions()`, so the handler sees the member as if it were
+declared on the sub-interface.
+
+```kotlin
+@KmpReflect interface RemoteService { suspend fun ping(): String }
+@KmpReflect interface UserService : RemoteService { suspend fun user(id: Int): String }
+// Generated proxy for UserService covers ping() and user().
+```
 
 When a condition fails, no proxy class is written, `KmpClass.isProxyable` is `false`, `newProxy` throws
 `KmpReflectException`, and the processor prints a warning naming the reason.
