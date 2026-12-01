@@ -147,27 +147,37 @@ internal class MetadataWriter {
         indent()
         add("qualifiedName = %S,\n", model.qualifiedName)
         add("simpleName = %S,\n", model.simpleName)
-        add("packageName = %S,\n", model.packageName)
-        add("kind = %T.%L,\n", KmpNames.KMP_KIND, model.kind)
-        add("visibility = %T.%L,\n", KmpNames.KMP_VISIBILITY, model.visibility)
-        add("modifiers = ").modifierSet(model.modifiers).add(",\n")
-        add("annotations = ").annotationList(model.annotations).add(",\n")
-        add("typeParameters = ").typeParameterList(model.typeParameters).add(",\n")
-        add("supertypes = ").typeList(model.supertypes).add(",\n")
-        add("reflectedSupertypes = ").linkedClassList(model.reflectedSupertypeNames).add(",\n")
-        add("constructors = ").constructorList(model.constructors).add(",\n")
-        add("functions = ").functionList(model.functions).add(",\n")
+        // Every one of these has a default on `KmpClass`; writing them unconditionally is a large part
+        // of why the generated files are several times the size of the classes they describe.
+        if (model.packageName != model.qualifiedName.substringBeforeLast('.', "")) {
+            add("packageName = %S,\n", model.packageName)
+        }
+        if (model.kind != "CLASS") {
+            add("kind = %T.%L,\n", KmpNames.KMP_KIND, model.kind)
+        }
+        if (model.visibility != "PUBLIC") {
+            add("visibility = %T.%L,\n", KmpNames.KMP_VISIBILITY, model.visibility)
+        }
+        if (model.modifiers.isNotEmpty()) add("modifiers = ").modifierSet(model.modifiers).add(",\n")
+        if (model.annotations.isNotEmpty()) add("annotations = ").annotationList(model.annotations).add(",\n")
+        if (model.typeParameters.isNotEmpty()) add("typeParameters = ").typeParameterList(model.typeParameters).add(",\n")
+        if (model.supertypes.isNotEmpty()) add("supertypes = ").typeList(model.supertypes).add(",\n")
+        if (model.reflectedSupertypeNames.isNotEmpty()) {
+            add("reflectedSupertypes = ").linkedClassList(model.reflectedSupertypeNames).add(",\n")
+        }
+        if (model.constructors.isNotEmpty()) add("constructors = ").constructorList(model.constructors).add(",\n")
+        if (model.functions.isNotEmpty()) add("functions = ").functionList(model.functions).add(",\n")
         if (model.inheritedFunctions.isNotEmpty()) {
             add("inheritedFunctions = ").functionList(model.inheritedFunctions).add(",\n")
         }
-        add("properties = ").propertyList(model.properties).add(",\n")
-        add("enumEntries = ").enumEntryList(model).add(",\n")
-        add("companion = %L,\n", model.companionQualifiedName?.let { metadataValueName(it) } ?: "null")
-        add("nestedClasses = ").nestedList(model.nestedQualifiedNames).add(",\n")
+        if (model.properties.isNotEmpty()) add("properties = ").propertyList(model.properties).add(",\n")
+        if (model.enumEntries.isNotEmpty()) add("enumEntries = ").enumEntryList(model).add(",\n")
+        model.companionQualifiedName?.let { add("companion = %L,\n", metadataValueName(it)) }
+        if (model.nestedQualifiedNames.isNotEmpty()) {
+            add("nestedClasses = ").nestedList(model.nestedQualifiedNames).add(",\n")
+        }
         if (model.hasObjectInstance) {
             add("objectInstance = %T,\n", model.className)
-        } else {
-            add("objectInstance = null,\n")
         }
         add("runtime = %T::class,\n", model.className)
         if (model.proxyable) {
@@ -283,22 +293,26 @@ internal class MetadataWriter {
     }
 
     private fun CodeBlock.Builder.typeRef(type: TypeModel): CodeBlock.Builder = apply {
-        add("%T(\n", KmpNames.KMP_TYPE_REF)
-        indent()
-        add("qualifiedName = %S,\n", type.qualifiedName)
-        add("simpleName = %S,\n", type.simpleName)
-        add("kind = %T.%L,\n", KmpNames.KMP_TYPE_KIND, type.kind)
-        add("nullable = %L,\n", type.nullable)
+        // One line, positional first argument, and nothing that the constructor already defaults to:
+        // a type reference is the most repeated construct in the generated code (one per parameter,
+        // return type and generic argument), and this is what keeps the output proportional to the
+        // declarations rather than to the boilerplate describing them.
+        add("%T(%S", KmpNames.KMP_TYPE_REF, type.qualifiedName)
+        if (type.simpleName != type.qualifiedName.substringAfterLast('.')) {
+            add(", simpleName = %S", type.simpleName)
+        }
+        if (type.kind != "CLASS") {
+            add(", kind = %T.%L", KmpNames.KMP_TYPE_KIND, type.kind)
+        }
+        if (type.nullable) add(", nullable = true")
         if (type.variance != "INVARIANT") {
-            add("variance = %T.%L,\n", KmpNames.KMP_VARIANCE, type.variance)
+            add(", variance = %T.%L", KmpNames.KMP_VARIANCE, type.variance)
         }
         if (type.arguments.isNotEmpty()) {
-            add("arguments = ")
+            add(", arguments = ")
             typeList(type.arguments)
-            add(",\n")
         }
-        type.className?.let { add("runtime = %T::class,\n", it) }
-        unindent()
+        type.className?.let { add(", runtime = %T::class", it) }
         add(")")
     }
 
@@ -312,12 +326,14 @@ internal class MetadataWriter {
                 add("%T(\n", KmpNames.KMP_CONSTRUCTOR)
                 indent()
                 add("parameters = ").parameterList(constructor.parameters).add(",\n")
-                add("modifiers = ").modifierSet(constructor.modifiers).add(",\n")
-                add("annotations = ").annotationList(constructor.annotations).add(",\n")
+                if (constructor.modifiers.isNotEmpty()) add("modifiers = ").modifierSet(constructor.modifiers).add(",\n")
+                if (constructor.annotations.isNotEmpty()) {
+                    add("annotations = ").annotationList(constructor.annotations).add(",\n")
+                }
                 if (constructor.visibility != "PUBLIC") {
                     add("visibility = %T.%L,\n", KmpNames.KMP_VISIBILITY, constructor.visibility)
                 }
-                add("isInvokable = %L,\n", constructor.invokable)
+                if (!constructor.invokable) add("isInvokable = false,\n")
                 if (constructor.invokable) {
                     if (constructor.parameters.any { it.isVararg }) {
                         // The spread lives in the bridge; see [addVarargBridges].
@@ -353,14 +369,17 @@ internal class MetadataWriter {
                 indent()
                 add("name = %S,\n", function.name)
                 add("returnType = ").typeRef(function.returnType).add(",\n")
-                add("parameters = ").parameterList(function.parameters).add(",\n")
-                add("typeParameters = ").typeParameterList(function.typeParameters).add(",\n")
-                add("modifiers = ").modifierSet(function.modifiers).add(",\n")
-                add("annotations = ").annotationList(function.annotations).add(",\n")
+                if (function.parameters.isNotEmpty()) add("parameters = ").parameterList(function.parameters).add(",\n")
+                if (function.typeParameters.isNotEmpty()) {
+                    add("typeParameters = ").typeParameterList(function.typeParameters).add(",\n")
+                }
+                if (function.modifiers.isNotEmpty()) add("modifiers = ").modifierSet(function.modifiers).add(",\n")
+                if (function.annotations.isNotEmpty()) add("annotations = ").annotationList(function.annotations).add(",\n")
                 if (function.visibility != "PUBLIC") {
                     add("visibility = %T.%L,\n", KmpNames.KMP_VISIBILITY, function.visibility)
                 }
-                add("isInvokable = %L,\n", function.invokable)
+                // `isInvokable` defaults to `true`; only the exception is worth a line.
+                if (!function.invokable) add("isInvokable = false,\n")
                 val vararg = function.parameters.any { it.isVararg }
                 when {
                     // A `suspend` function's lambda carries the `suspend` modifier itself, so the
@@ -428,8 +447,8 @@ internal class MetadataWriter {
                 add("name = %S,\n", property.name)
                 add("type = ").typeRef(property.type).add(",\n")
                 add("isMutable = %L,\n", property.mutable)
-                add("modifiers = ").modifierSet(property.modifiers).add(",\n")
-                add("annotations = ").annotationList(property.annotations).add(",\n")
+                if (property.modifiers.isNotEmpty()) add("modifiers = ").modifierSet(property.modifiers).add(",\n")
+                if (property.annotations.isNotEmpty()) add("annotations = ").annotationList(property.annotations).add(",\n")
                 if (property.visibility != "PUBLIC") {
                     add("visibility = %T.%L,\n", KmpNames.KMP_VISIBILITY, property.visibility)
                 }
@@ -512,7 +531,9 @@ internal class MetadataWriter {
                 add("index = %L,\n", parameter.index)
                 if (parameter.isVararg) add("isVararg = true,\n")
                 if (parameter.hasDefault) add("hasDefault = true,\n")
-                add("annotations = ").annotationList(parameter.annotations).add(",\n")
+                if (parameter.annotations.isNotEmpty()) {
+                    add("annotations = ").annotationList(parameter.annotations).add(",\n")
+                }
                 unindent()
                 add("),\n")
             }
