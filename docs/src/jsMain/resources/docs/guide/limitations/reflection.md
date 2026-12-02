@@ -80,6 +80,18 @@ nothing they cannot check at compile time:
 An invokable function round-trips the receiver through the declared class, so an object of a subclass
 works, and so does one wrapped in a class that implements the interface by delegation.
 
+## Zero-lookup access
+
+A class that declares a **companion object** also gets a generated accessor:
+
+```kotlin
+val Person.Companion.kmp: KmpClass get() = …   // use it as `Person.kmp`
+```
+
+It returns the class's own metadata value directly — no registry call, no name resolution, no scan.
+A class without a companion object gives no expression to hang the property on, so there you use
+`KmpClasses.of(Person::class)`, which is a map lookup on every backend.
+
 ## Values and types
 
 Metadata says what a type *is* by name, never what an instance holds. Anything that needs the runtime
