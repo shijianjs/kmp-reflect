@@ -474,7 +474,7 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
   （纯字符串，不构建任何类）。Kotlin/JS 与 Wasm 的 `KClass` 没有全限定名，`of(KClass)` 过去只能 fallback
   `all()`（把整个模块的元数据都构造一遍），现在先按 `KClass.simpleName` 查索引，重名才退回扫描。
   伴生对象实现 `KmpReflectable` 现在也会让宿主类入选（demo 的 `ViaCompanion`）。
-  也生成了 `val Person.Companion.kmp` 直接访问器（`Person.kmp`，零注册、零查找）。中途在 JS 上遇到
+  也生成了 `val Person.Companion.kmpClass` 直接访问器（`Person.kmpClass`，零注册、零查找）。中途在 JS 上遇到
   Playwright 30s 超时，一度误判成这个扩展属性；用 `CompanionExtensionProbeTest`（纯语言、无 KSP）加一次
   「只加访问器」的干净对照后确认：访问器本身四个平台都正常，卡死是同一轮里引入的 `when (type)` 类型表
   造成的。类型表已撤掉，改为「简单名索引」。

@@ -85,7 +85,7 @@ works, and so does one wrapped in a class that implements the interface by deleg
 A class that declares a **companion object** also gets a generated accessor:
 
 ```kotlin
-val Person.Companion.kmp: KmpClass get() = …   // use it as `Person.kmp`
+val Person.Companion.kmpClass: KmpClass get() = …   // use it as `Person.kmpClass`
 ```
 
 It returns the class's own metadata value directly — no registry call, no name resolution, no scan.

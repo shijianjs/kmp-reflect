@@ -61,14 +61,14 @@ internal class MetadataWriter {
     }
 
     /**
-     * `val Person.Companion.kmp: KmpClass` — the metadata with no registry lookup at all.
+     * `val Person.Companion.kmpClass: KmpClass` — the metadata with no registry lookup at all.
      *
-     * `Person.kmp` resolves to it, which is as close to a static accessor as Kotlin offers. Generated
-     * only for a class that declares a companion object: a class without one gives no expression to
-     * hang the property on.
+     * `Person.kmpClass` resolves to it, which is as close to a static accessor as Kotlin offers.
+     * Generated only for a class that declares a companion object: a class without one gives no
+     * expression to hang the property on.
      */
     private fun companionAccessor(model: ClassModel, companion: String): PropertySpec =
-        PropertySpec.builder("kmp", KmpNames.KMP_CLASS)
+        PropertySpec.builder("kmpClass", KmpNames.KMP_CLASS)
             .receiver(ClassName.bestGuess(companion))
             .getter(FunSpec.getterBuilder().addStatement("return %N", model.valueName).build())
             .build()

@@ -33,7 +33,7 @@ import io.github.shijianjs.kmp.reflect.demo.model.User
 import io.github.shijianjs.kmp.reflect.demo.model.UserApi
 import io.github.shijianjs.kmp.reflect.demo.model.UserService
 import io.github.shijianjs.kmp.reflect.demo.model.ViaCompanion
-import io.github.shijianjs.kmp.reflect.demo.model.kmp
+import io.github.shijianjs.kmp.reflect.demo.model.kmpClass
 import io.github.shijianjs.kmp.reflect.proxy.KmpInvocationHandler
 import io.github.shijianjs.kmp.reflect.proxy.KmpProxy
 import io.github.shijianjs.kmp.reflect.resource.KmpResources
@@ -121,9 +121,9 @@ class ReflectionTest {
 
     @Test
     fun `a companion object exposes the metadata without a lookup`() {
-        // `Person.kmp` is `val Person.Companion.kmp`, bound straight to the class's own lazy metadata:
-        // no registry call, no name resolution, no scan.
-        assertEquals("$model.Person", Person.kmp.qualifiedName)
+        // `Person.kmpClass` is `val Person.Companion.kmpClass`, bound straight to the class's own lazy
+        // metadata: no registry call, no name resolution, no scan.
+        assertEquals("$model.Person", Person.kmpClass.qualifiedName)
     }
 
     @Test

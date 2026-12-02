@@ -76,7 +76,7 @@
 声明了**伴生对象**的类还会生成一个访问器：
 
 ```kotlin
-val Person.Companion.kmp: KmpClass get() = …   // 写作 `Person.kmp`
+val Person.Companion.kmpClass: KmpClass get() = …   // 写作 `Person.kmpClass`
 ```
 
 它直接返回类自己的元数据值——不查注册表、不做名字解析、不扫描。没有伴生对象的类没有可挂载的表达式，
