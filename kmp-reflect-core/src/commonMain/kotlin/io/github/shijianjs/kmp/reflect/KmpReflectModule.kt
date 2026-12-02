@@ -51,6 +51,8 @@ public interface KmpReflectModule {
     public fun load(qualifiedName: String): KmpClass? =
         classes.firstOrNull { it.qualifiedName == qualifiedName }
 
+
+
     /** Every inlined classpath resource of this module, in path order. */
     public val resources: List<KmpResource>
         get() = emptyList()

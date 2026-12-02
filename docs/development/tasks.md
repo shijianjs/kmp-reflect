@@ -21,8 +21,8 @@
 
 | 状态 | 数量 |
 |---|---:|
-| 总计 | 21 |
-| 已完成 | 20 |
+| 总计 | 22 |
+| 已完成 | 21 |
 | 明确不做 | 1 |
 | 待完成 | 0 |
 
@@ -353,7 +353,7 @@ background `rgb(37, 99, 235)` / color `rgb(255, 255, 255)` / padding `9px 18px` 
 `[style]` 只有 `BODY`、页面 shadow 2 份、两个 `<vaadin-button>` background `rgb(37, 99, 235)`、状态行
 `Clicks: 0`），切语言后就地变成「1. 被封装出来的元素 / 点击次数: 0 / EN」，无 console error、无失败请求。
 
-### S. v0.2 审查修正（21，2026-11-22 追加）
+### S. v0.2 审查修正（22，2026-11-22 追加）
 
 来源：2026-11-22 对项目代码的一轮审查（另一 AI 的评价 + 逐条核对源码）。核对结论：确认真问题 6 项，
 已覆盖 1 项（`KmpTypeRef` 早已保留 `arguments` / `variance` / star / type parameter，运行时只用于
@@ -470,6 +470,12 @@ Kotlin/Wasm 对「lambda 里 spread 一个 cast 出来的数组」会内部报�
   可操作的理由。`ProxyWriter` 不再按 `kmpClass.functions[index]` 取元数据，改成构造
   `allFunctions().associateBy { it.signature }` 后按签名取。demo 新增 `RemoteService` / `UserService`
   （`UserService : RemoteService`）与对应断言。（第 110 项把「父接口同模块」「不许泛型」两条放宽了。）
+- 113 **查找成本与伴生对象 opt-in**：`KmpClasses` 在 `register` 时顺带建「简单名 → 全限定名」索引
+  （纯字符串，不构建任何类）。Kotlin/JS 与 Wasm 的 `KClass` 没有全限定名，`of(KClass)` 过去只能 fallback
+  `all()`（把整个模块的元数据都构造一遍），现在先按 `KClass.simpleName` 查索引，重名才退回扫描。
+  伴生对象实现 `KmpReflectable` 现在也会让宿主类入选（demo 的 `ViaCompanion`）。
+  评估过但没做：生成 `val Person.Companion.kmp` 直接访问器——Kotlin/JS 上该扩展属性会让测试进程卡死
+  （Playwright 30s 超时，根因未查明），先不提供；`of(Person::class)` 已经是 O(1)，效果接近。
 - 112 **声明模型补全五项**：扩展函数记录 `extensionReceiver`（成员扩展不可调用，两个 receiver）；
   `sealedSubclassNames` / `sealedSubclasses` / `isSealed`（遍历本模块源码找直接子类，跨模块不可见）；
   `KmpAnnotation.useSiteTarget`；`KmpProperty.constructorParameterIndex`；`allProperties()` +

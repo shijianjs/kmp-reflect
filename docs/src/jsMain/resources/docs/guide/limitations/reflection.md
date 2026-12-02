@@ -4,9 +4,11 @@ What the generated metadata describes, what it leaves out, and what calling thro
 
 ## Opt-in
 
-A declaration is described when it carries `@KmpReflect`, implements `KmpReflectable`, or carries an
-annotation that (directly or through a chain) carries `@KmpReflect`. The marker annotation can come
-from a dependency. See [Getting started](../getting-started.md) for the forms.
+A declaration is described when it carries `@KmpReflect`, implements `KmpReflectable`, carries an
+annotation that (directly or through a chain) carries `@KmpReflect`, or declares a companion object
+that implements `KmpReflectable` — reflection is a static property, so the marker does not have to sit
+on the class body. The marker annotation can come from a dependency. See
+[Getting started](../getting-started.md) for the forms.
 
 Everything else in the module is invisible to `KmpClasses`, and there is no way to ask for a class by
 name that was not opted in — including `Any`, `String`, or anything from the standard library.

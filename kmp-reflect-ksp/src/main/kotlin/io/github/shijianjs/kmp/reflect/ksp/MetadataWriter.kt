@@ -35,23 +35,23 @@ internal class MetadataWriter {
             val builder = FileSpec.builder(model.packageName, metadataFileName(model.qualifiedName))
                 .addAnnotation(fileSuppress())
             addVarargBridges(builder, model)
-            return builder
-                .addProperty(
-                    PropertySpec.builder(model.valueName, KmpNames.KMP_CLASS)
-                        .addModifiers(KModifier.INTERNAL)
-                        .delegate(
-                            CodeBlock.builder()
-                                .add("lazy {\n")
-                                .indent()
-                                .add(classBlock(model))
-                                .add("\n")
-                                .unindent()
-                                .add("}")
-                                .build(),
-                        )
-                        .build(),
-                )
-                .build()
+            builder.addProperty(
+                PropertySpec.builder(model.valueName, KmpNames.KMP_CLASS)
+                    .addModifiers(KModifier.INTERNAL)
+                    .delegate(
+                        CodeBlock.builder()
+                            .add("lazy {\n")
+                            .indent()
+                            .add(classBlock(model))
+                            .add("\n")
+                            .unindent()
+                            .add("}")
+                            .build(),
+                    )
+                    .build(),
+            )
+
+            return builder.build()
         } finally {
             owner = null
         }

@@ -32,6 +32,7 @@ import io.github.shijianjs.kmp.reflect.demo.model.Toolbox
 import io.github.shijianjs.kmp.reflect.demo.model.User
 import io.github.shijianjs.kmp.reflect.demo.model.UserApi
 import io.github.shijianjs.kmp.reflect.demo.model.UserService
+import io.github.shijianjs.kmp.reflect.demo.model.ViaCompanion
 import io.github.shijianjs.kmp.reflect.proxy.KmpInvocationHandler
 import io.github.shijianjs.kmp.reflect.proxy.KmpProxy
 import io.github.shijianjs.kmp.reflect.resource.KmpResources
@@ -68,8 +69,8 @@ class ReflectionTest {
         // Person, its companion, Greeter, AsyncGreeter, DemoApi, RemoteService, UserService, Crud,
         // UserApi, Shape, Toolbox, Calculator, Machine, Library, Library.Shelf, Scoped, Box, OuterWork,
         // OuterWork.Inner, Meters, Speaker, Formatter, Specimen, Animal, Dog, TextExtensions, Outcome,
-        // Ok and Failed
-        assertEquals(29, KmpClasses.size)
+        // Ok, Failed, ViaCompanion and ViaCompanion.Companion
+        assertEquals(31, KmpClasses.size)
         assertNotNull(KmpClasses.byNameOrNull("$model.Person"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Person.Companion"))
         assertNotNull(KmpClasses.byNameOrNull("$model.Library.Shelf"))
@@ -115,6 +116,13 @@ class ReflectionTest {
         assertEquals("$model.Person.Companion", companion.qualifiedName)
         assertNotNull(companion.function("create", 1))
         assertEquals("human", companion.property("SPECIES")?.get(companion.objectInstance))
+    }
+
+    @Test
+    fun `a companion object can carry the marker for its class`() {
+        assertEquals("$model.ViaCompanion", KmpClasses.of(ViaCompanion::class).qualifiedName)
+        // The companion itself is reflected too, as it would be for any opted-in class.
+        assertNotNull(KmpClasses.byNameOrNull("$model.ViaCompanion.Companion"))
     }
 
     @Test
@@ -322,8 +330,10 @@ class ReflectionTest {
             KmpClasses.implementing("$model.Toolbox").map { it.qualifiedName },
             KmpClasses.implementing(Toolbox::class).map { it.qualifiedName },
         )
+        // `ViaCompanion.Companion` is here because a companion object can carry the marker for its
+        // class, and the companion itself is a `KmpReflectable` implementation.
         assertEquals(
-            listOf("$model.Toolbox"),
+            listOf("$model.Toolbox", "$model.ViaCompanion.Companion"),
             KmpClasses.implementing(KmpReflectable::class).map { it.qualifiedName },
         )
     }

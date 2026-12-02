@@ -33,6 +33,17 @@ public object KmpClasses {
     /** Names registered but not built yet, with the callable that builds one of them. */
     private val loaders: MutableMap<String, () -> KmpClass?> = mutableMapOf()
 
+    /**
+     * Registered qualified names by simple name, filled from [register] without building anything.
+     *
+     * Kotlin/JS and Kotlin/Wasm give a `KClass` no qualified name, but they do give a simple one. This
+     * index answers `of(SomeClass::class)` there with a string lookup instead of building the whole
+     * module to compare identity — the one case where a large module used to pay for all its metadata
+     * on the first lookup. A simple name shared by two registered classes stays ambiguous and falls
+     * back to the identity scan.
+     */
+    private val registeredSimpleNames: MutableMap<String, MutableList<String>> = mutableMapOf()
+
     /** Registers [classes], replacing earlier entries with the same qualified name. */
     public fun register(classes: List<KmpClass>) {
         classes.forEach(::register)
@@ -58,6 +69,9 @@ public object KmpClasses {
     internal fun register(classNames: List<String>, load: (String) -> KmpClass?) {
         classNames.forEach { qualifiedName ->
             loaders[qualifiedName] = { load(qualifiedName) }
+            registeredSimpleNames
+                .getOrPut(qualifiedName.substringAfterLast('.')) { mutableListOf() }
+                .add(qualifiedName)
         }
     }
 
@@ -67,6 +81,7 @@ public object KmpClasses {
         bySimpleName.clear()
         byRuntime.clear()
         loaders.clear()
+        registeredSimpleNames.clear()
     }
 
     /** How many classes are registered, built or not. */
@@ -113,6 +128,13 @@ public object KmpClasses {
             // A local or nested class may only be known by its simple name, which is still unique in
             // practice; anything ambiguous stays unresolved.
             bySimpleName[qualifiedName.substringAfterLast('.')].orEmpty().singleOrNull()?.let { return it }
+        } else {
+            // Kotlin/JS and Kotlin/Wasm: no qualified name, but a simple name is usually available.
+            // Resolving it against the registered names avoids building every class to compare
+            // identity — the difference between O(1) and O(n) metadata constructions.
+            type.simpleName?.let { simple ->
+                registeredSimpleNames[simple]?.singleOrNull()?.let { name -> resolve(name)?.let { return it } }
+            }
         }
         all().firstOrNull { candidate -> candidate.kclass == type }?.let { return it }
         throw KmpReflectException(

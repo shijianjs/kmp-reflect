@@ -189,11 +189,19 @@ internal class KmpReflectProcessor(private val environment: SymbolProcessorEnvir
                     markerOf(annotation, markers, mutableSetOf())
                 }
                 val implementsMarker = markerType != null && markerType.isAssignableFrom(declaration.asStarProjectedType())
+                // Reflectivity is a static property of the declaration, so a companion object carrying
+                // the marker counts for its class — that is the form that reads naturally when the
+                // class itself has nothing to implement.
+                val companionImplementsMarker = markerType != null &&
+                    declaration.declarations
+                        .filterIsInstance<KSClassDeclaration>()
+                        .firstOrNull { it.isCompanionObject }
+                        ?.let { companion -> markerType.isAssignableFrom(companion.asStarProjectedType()) } == true
                 when {
                     // A class's own `@KmpReflect` writes the option; the marker that brought it in is
                     // the fallback, and only then the annotation's default.
                     marker != null -> add(declaration, declaredIncludeNonPublic(declaration) ?: marker.includeNonPublic)
-                    implementsMarker -> add(declaration, null)
+                    implementsMarker || companionImplementsMarker -> add(declaration, null)
                 }
             }
 

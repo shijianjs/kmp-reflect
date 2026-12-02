@@ -4,8 +4,9 @@
 
 ## 参与反射
 
-带 `@KmpReflect`、实现 `KmpReflectable`、或带一个（直接或经注解链）最终带 `@KmpReflect` 的注解的
-声明会被描述。标记注解可以来自依赖。三种写法的示例见[快速开始](../getting-started.md)。
+带 `@KmpReflect`、实现 `KmpReflectable`、带一个（直接或经注解链）最终带 `@KmpReflect` 的注解、或
+**其伴生对象实现 `KmpReflectable`** 的声明会被描述——反射是静态属性，标记不必落在类体上。标记注解
+可以来自依赖。各种写法的示例见[快速开始](../getting-started.md)。
 
 模块里其余的一切对 `KmpClasses` 不可见；没有参与反射的类，也没有办法按名字问到——包括 `Any`、`String`
 以及标准库里的任何类型。
