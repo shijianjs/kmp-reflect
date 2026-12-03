@@ -24,7 +24,7 @@ import io.github.shijianjs.kmp.reflect.demo.page.ResourcesPage
 internal object SiteMenu {
 
     /** Shown next to the title in the navbar. */
-    const val VERSION: String = "Kotlin 2.4.21"
+    const val VERSION: String = "Kotlin 2.5.0"
 
     const val DOCS_URL: String = "https://shijianjs.github.io/kmp-reflect/"
 

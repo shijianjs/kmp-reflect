@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     // An included build: the root's version catalog does not reach it, and `plugins {}` needs the
     // version here anyway, so the Kotlin and KSP numbers below are this build's own copy.
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     `java-gradle-plugin`
 }
 

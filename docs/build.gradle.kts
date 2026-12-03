@@ -39,7 +39,7 @@ kotlin {
             // The mermaid theme is resolved *by name* from the generated configuration, so npm has
             // to install it next to the site: no Kotlin code imports it, and the wrapper does not
             // bring it along. Version is the upstream `@docusaurus/*` lockstep anchor (3.10.2).
-            implementation(npm("@docusaurus/theme-mermaid", libs.versions.docusaurus.get()))
+            npm("@docusaurus/theme-mermaid", libs.versions.docusaurus.get())
         }
     }
 }

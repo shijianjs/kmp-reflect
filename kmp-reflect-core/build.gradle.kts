@@ -38,13 +38,12 @@ kotlin {
         nodejs()
     }
 
+    // `macosX64` is not declared: Kotlin 2.5 turned the x64 Apple targets (macosX64/tvosX64/
+    // watchosX64) into an error, so Apple coverage is macosArm64 only.
     when {
         HostManager.hostIsMingw -> mingwX64()
         HostManager.hostIsLinux -> linuxX64()
-        HostManager.hostIsMac -> {
-            macosX64()
-            macosArm64()
-        }
+        HostManager.hostIsMac -> macosArm64()
     }
 
     sourceSets {

@@ -81,7 +81,7 @@ $env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright/"
 - 组件一律 `CustomElementAdapter` 子类：`init` 里 `attachStyledShadow(RESET, 自己的 sheet …)` 建树，节点用
   `TagName<T>.createElement { }` 建、用字段持有；状态变化只改相关节点（`applyTranslation` / `toggleSelection`），
   **不要**引入 `render()` 式整页重绘。
-- **JS 目标必须 `compilerOptions { target = "es2015" }`**：默认 ES5 下 Kotlin 把类发射成
+- **JS 目标必须 `compilerOptions { target = "es2020" }`**：默认 ES5 下 Kotlin 把类发射成
   `function X() { HTMLElement.call(this) }`，而 DOM 构造器只能 `new`，浏览器直接抛 "Please use the 'new'
   operator"，自定义元素永远不升级。这条同时是 `ktjs-dom-kit` 全仓库的设置，删了页面就白屏。
 - **颜色一律走 Lumo token**（`style/Palette.kt`：`var(--lumo-*)` + 浅色回退）。区块原来硬编码了一套深色，
