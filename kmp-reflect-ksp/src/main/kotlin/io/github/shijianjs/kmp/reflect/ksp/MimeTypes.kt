@@ -3,6 +3,7 @@ package io.github.shijianjs.kmp.reflect.ksp
 import org.apache.tika.metadata.Metadata
 import org.apache.tika.metadata.TikaCoreProperties
 import org.apache.tika.mime.MimeTypes as TikaMimeTypes
+import org.apache.tika.parser.ParseContext
 
 /**
  * Maps a file extension to the MIME type recorded in the inlined resource.
@@ -45,7 +46,7 @@ internal object MimeTypes {
         OVERRIDES[extension]?.let { return it }
         if (extension.isEmpty()) return DEFAULT
         val metadata = Metadata().apply { set(TikaCoreProperties.RESOURCE_NAME_KEY, fileName) }
-        val detected = runCatching { tika.detect(null, metadata) }.getOrNull() ?: return DEFAULT
+        val detected = runCatching { tika.detect(null, metadata, ParseContext()) }.getOrNull() ?: return DEFAULT
         // `MediaType.toString()` carries parameters too (`text/plain; charset=UTF-8`); the recorded
         // value is the bare type.
         return detected.toString().substringBefore(';').trim().takeIf { it != DEFAULT } ?: DEFAULT

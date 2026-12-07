@@ -46,7 +46,7 @@ webpack = "5.108.1"
 
 # Build-time MIME database of the processor. Tika 3.x is the last line that runs on Java 11, which
 # is what `kmp-reflect-ksp` compiles for; Tika 4 needs 17.
-tika = "3.4.0"
+tika = "4.2.0"
 
 # The demo's Feign-style example. 3.6 covers JVM, JS, Wasm and mingwX64 for the client core and the
 # mock engine, so one version serves every target this repository builds.
