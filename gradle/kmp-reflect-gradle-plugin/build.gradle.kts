@@ -68,7 +68,7 @@ dependencies {
     // Type-safe access to `ksp { arg(...) }`. Compile-only: the KSP plugin is on the consumer's
     // buildscript classpath by definition, and this module must not drag a compiler in. Same KSP
     // release as the plugin above (this build has no catalog to share it through).
-    compileOnly("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.14")
+    compileOnly("com.google.devtools.ksp:symbol-processing-gradle-plugin:2.3.15")
 }
 
 gradlePlugin {
