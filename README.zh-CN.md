@@ -1,6 +1,6 @@
 # kmp-reflect
 
-<p align="center"><img src="docs/src/jsMain/resources/static/img/kmp-reflect-logo.png" width="120" alt="kmp-reflect"></p>
+<p align="center"><img src="docs/src/jsMain/resources/static/img/kmp-reflect-logo.svg" width="120" alt="kmp-reflect"></p>
 
 Kotlin Multiplatform 的编译期反射：KSP 处理器把类元数据、注解数据、动态代理与内联资源写成普通 Kotlin
 源码，于是 `commonMain` 里可以用到一套形似 `java.lang.reflect` 类型化子集的 API —— JVM、浏览器、

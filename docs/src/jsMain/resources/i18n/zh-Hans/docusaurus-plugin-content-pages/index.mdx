@@ -4,13 +4,14 @@ description: 为 Kotlin Multiplatform 提供编译期生成的反射能力
 hide_table_of_contents: true
 ---
 
-import logo from '@site/static/img/kmp-reflect-logo.png';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 
 {/* 首页的 `<ktjs-…>` 区块来自 ktjs-docusaurus 的 kit：Gradle 插件把它发布到 `static/ktjs-client/`，
     `ClientModule.kt` 在页面 hydration 之后加载。`href` 保持相对路径，两种语言前缀下都可用；
-    `logo` 通过 import 引入，URL 会带上本站的 `baseUrl`。 */}
+    `logo` 通过 `useBaseUrl` 取得，URL 会带上本站的 `baseUrl`
+    （这个 SVG 不能 import：本站启用了 SVGR，拿到的是 React 组件）。 */}
 
-<ktjs-hero logo-src={logo} title="kmp-reflect" tagline="为 Kotlin Multiplatform 提供接近 JVM 的反射体验，编译期生成">
+<ktjs-hero logo-src={useBaseUrl('/img/kmp-reflect-logo.svg')} title="kmp-reflect" tagline="为 Kotlin Multiplatform 提供接近 JVM 的反射体验，编译期生成">
 
 <ktjs-action kind="primary" href="guide/getting-started">开始使用</ktjs-action>
 

@@ -71,7 +71,7 @@ fun docusaurusConfig(): Config = unsafeJso {
     tagline = "Reflection for Kotlin Multiplatform, generated at compile time"
     url = SITE_URL
     baseUrl = SITE_BASE_URL
-    favicon = "img/kmp-reflect-logo.png"
+    favicon = "img/kmp-reflect-logo.svg"
     trailingSlash = true
     // A broken internal link fails the build instead of shipping a 404 to the Pages site.
     onBrokenLinks = ReportingSeverities.`throw`
@@ -155,7 +155,7 @@ fun docusaurusConfig(): Config = unsafeJso {
             // The same file the favicon uses, so the navbar logo costs no extra download; `alt` is
             // left out because the title next to it already names the site.
             logo = unsafeJso<NavbarLogo> {
-                src = "img/kmp-reflect-logo.png"
+                src = "img/kmp-reflect-logo.svg"
                 width = StringOrDouble(32.0)
                 height = StringOrDouble(32.0)
             }

@@ -4,14 +4,15 @@ description: Reflection for Kotlin Multiplatform, generated at compile time by K
 hide_table_of_contents: true
 ---
 
-import logo from '@site/static/img/kmp-reflect-logo.png';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 
 {/* The `<ktjs-…>` sections come from the ktjs-docusaurus kit: the Gradle plugin publishes its bundle
     under `static/ktjs-client/`, and `ClientModule.kt` loads it once the page is hydrated. `href`s stay
-    relative so the same page works under both locale prefixes; `logo` is imported so the URL carries
-    whatever `baseUrl` this site is deployed under. */}
+    relative so the same page works under both locale prefixes; `useBaseUrl` builds the logo URL so
+    it carries whatever `baseUrl` this site is deployed under. The SVG is not imported: this site
+    runs SVGR, so an import would hand the hero a React component instead of a URL. */}
 
-<ktjs-hero logo-src={logo} title="kmp-reflect" tagline="JVM-like reflection for Kotlin Multiplatform, generated at compile time">
+<ktjs-hero logo-src={useBaseUrl('/img/kmp-reflect-logo.svg')} title="kmp-reflect" tagline="JVM-like reflection for Kotlin Multiplatform, generated at compile time">
 
 <ktjs-action kind="primary" href="guide/getting-started">Get started</ktjs-action>
 

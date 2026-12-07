@@ -1,6 +1,6 @@
 # kmp-reflect
 
-<p align="center"><img src="docs/src/jsMain/resources/static/img/kmp-reflect-logo.png" width="120" alt="kmp-reflect"></p>
+<p align="center"><img src="docs/src/jsMain/resources/static/img/kmp-reflect-logo.svg" width="120" alt="kmp-reflect"></p>
 
 Compile-time reflection for Kotlin Multiplatform: a KSP processor writes class metadata, annotation
 data, dynamic proxies and inlined resources as ordinary Kotlin source, so `commonMain` code gets an

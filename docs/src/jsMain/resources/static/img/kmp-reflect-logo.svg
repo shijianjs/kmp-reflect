@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 1024 1024" role="img" aria-label="kmp-reflect logo">
+  <title>kmp-reflect logo</title>
+  <defs>
+    <linearGradient id="rearRibbon" x1="128" y1="200" x2="264" y2="752" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00e7f4"/>
+      <stop offset=".34" stop-color="#008aff"/>
+      <stop offset=".65" stop-color="#003bff"/>
+      <stop offset="1" stop-color="#0800b5"/>
+    </linearGradient>
+    <linearGradient id="frameEdge" x1="656" y1="212" x2="648" y2="796" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00e8ff"/>
+      <stop offset=".38" stop-color="#008aff"/>
+      <stop offset="1" stop-color="#0026f5"/>
+    </linearGradient>
+    <linearGradient id="card" x1="392" y1="276" x2="784" y2="776" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#001747"/>
+      <stop offset=".42" stop-color="#00357d"/>
+      <stop offset=".69" stop-color="#092b9e"/>
+      <stop offset="1" stop-color="#0015d8"/>
+    </linearGradient>
+    <linearGradient id="cardLight" x1="548" y1="268" x2="772" y2="688" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b8d5ff"/>
+      <stop offset=".45" stop-color="#6c9ddc"/>
+      <stop offset="1" stop-color="#1b3bb5"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="380" y1="396" x2="564" y2="524" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#001047"/>
+      <stop offset="1" stop-color="#001d63" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="topRibbon" x1="144" y1="648" x2="544" y2="168" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7b2cff"/>
+      <stop offset=".32" stop-color="#b65aff"/>
+      <stop offset=".65" stop-color="#ff68d6"/>
+      <stop offset="1" stop-color="#fff000"/>
+    </linearGradient>
+    <linearGradient id="bottomRibbon" x1="188" y1="572" x2="476" y2="792" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#003dff"/>
+      <stop offset=".43" stop-color="#008cff"/>
+      <stop offset="1" stop-color="#00eff1"/>
+    </linearGradient>
+    <linearGradient id="foldLight" x1="312" y1="480" x2="592" y2="700" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00eaff"/>
+      <stop offset="1" stop-color="#00ffff"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="680" y1="416" x2="864" y2="668" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00b9f7"/>
+      <stop offset=".35" stop-color="#0053b0"/>
+      <stop offset=".7" stop-color="#002b8b"/>
+      <stop offset="1" stop-color="#00b5f4"/>
+    </linearGradient>
+    <linearGradient id="glassShine" x1="668" y1="444" x2="796" y2="604" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#c7ffff" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#00d8ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="656" y1="396" x2="868" y2="692" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".4" stop-color="#edfaff"/>
+      <stop offset=".67" stop-color="#c8e5ff"/>
+      <stop offset="1" stop-color="#9eafff"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="880" y1="692" x2="976" y2="832" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00d7ff"/>
+      <stop offset=".42" stop-color="#007cff"/>
+      <stop offset="1" stop-color="#0015ed"/>
+    </linearGradient>
+    <linearGradient id="handleEdge" x1="860" y1="712" x2="964" y2="832" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0058e5"/>
+      <stop offset="1" stop-color="#0000b9"/>
+    </linearGradient>
+    <clipPath id="cardClip">
+      <path d="M316 256 820 220Q880 216 880 284L880 712Q880 764 824 764L308 756Z"/>
+    </clipPath>
+    <clipPath id="lensClip">
+      <circle cx="772" cy="528" r="140"/>
+    </clipPath>
+  </defs>
+
+
+
+  <g id="upright-rear-ribbon">
+    <path d="M96 508V300C96 232 144 184 212 184H260C304 184 332 216 332 260V684C332 732 300 768 252 768H176C124 768 96 736 96 688Z" fill="url(#rearRibbon)" stroke="#0056ff" stroke-width="4"/>
+    <path d="M104 492V300C104 236 148 192 212 192H260C296 192 320 216 324 248 312 216 288 200 256 200H212C152 200 112 240 112 300V480Z" fill="#a1ffff" opacity=".8"/>
+    <path d="M104 676C108 732 136 756 184 756H252C288 756 312 732 324 700L324 716C312 748 284 764 248 764H176C132 764 104 732 104 692Z" fill="#0800d9"/>
+  </g>
+
+  <g id="diagonal-frame">
+    <path d="M324 252 820 208C876 204 916 240 916 292V700C916 760 876 796 820 796H324Z" fill="url(#frameEdge)" stroke="#005aff" stroke-width="4"/>
+    <path d="M332 264 820 224C868 220 900 248 900 292V700C900 748 868 780 820 780H332Z" fill="url(#card)" stroke="#00b8ff" stroke-width="4"/>
+    <g id="diagonal-reflections" clip-path="url(#cardClip)">
+      <path d="M336 572 676 236 720 232 376 600Z" fill="#4c79c4" opacity=".45"/>
+      <path d="M396 628 768 236 868 236 876 252 468 672Z" fill="url(#cardLight)"/>
+      <path d="M480 696 880 288V412L576 764Z" fill="#061f6f" opacity=".7"/>
+      <path d="M572 768 876 416V496L644 772Z" fill="#1a58c4" opacity=".35"/>
+      <path d="M672 776 876 572V644L740 780Z" fill="#00a7f6" opacity=".2"/>
+      <path d="M332 256 824 220C860 216 884 236 892 264 876 240 856 232 824 236L332 276Z" fill="#b0e4ff" opacity=".85"/>
+      <path d="M640 764H820C856 764 880 740 892 712 888 756 860 780 820 780H640Z" fill="#00b4ff"/>
+    </g>
+  </g>
+
+  <g id="folded-ribbon">
+    <path d="M160 632 332 480 600 720C624 740 636 764 624 788 616 808 596 820 572 820H392C356 820 328 804 304 780Z" fill="#0019ee" stroke="#0016d0" stroke-width="4"/>
+    <path d="M164 628 332 484 596 720C624 744 636 772 620 792 612 808 596 816 572 816H392C360 816 332 800 308 776Z" fill="url(#bottomRibbon)"/>
+    <path d="M332 488 592 724C616 744 628 764 620 784 624 756 604 740 588 728L328 496Z" fill="url(#foldLight)"/>
+    <path d="M312 776C340 804 364 812 396 812H572C596 812 612 804 620 792 612 812 596 820 572 820H392C356 820 332 804 308 780L164 636 168 628Z" fill="#0014d4"/>
+  </g>
+
+  <g id="front-diagonal-ribbon">
+    <path d="M68 576C68 544 76 524 100 500L420 200C444 180 464 172 496 172H600C624 172 640 180 640 196 640 208 628 220 612 232L128 680C108 696 104 712 112 732 84 716 64 692 64 660Z" fill="url(#topRibbon)"/>
+    <path d="M72 576C72 544 84 524 104 504L424 204C448 184 468 176 500 176H600C616 176 628 180 632 188 624 180 608 180 596 180H500C472 180 452 188 428 208L108 508C88 528 80 544 80 576L76 660C76 684 84 700 96 716 80 704 72 684 72 660Z" fill="#fff" opacity=".76"/>
+    <path d="M116 676 612 228C624 216 632 208 636 200 640 212 624 224 612 236L128 684C112 700 108 712 112 728 100 708 104 692 116 676Z" fill="#7e16ed"/>
+    <path d="M124 668 604 224 612 220 128 676C112 692 108 708 112 724 104 708 108 688 124 668Z" fill="#f4a1ff" opacity=".8"/>
+  </g>
+
+  <g id="magnifier-shadow">
+    <path d="M640 416C596 460 576 516 588 576 596 644 640 696 700 720 772 748 856 728 900 676 932 636 940 576 932 528 916 428 832 360 748 368 704 368 664 388 640 416Z" fill="#001c9e" opacity=".6"/>
+    <path d="M648 632C676 684 736 716 796 708 844 704 884 676 908 640L900 684C872 720 824 736 780 732 724 732 676 700 648 664Z" fill="#001786" opacity=".55"/>
+  </g>
+
+  <g id="magnifier-handle">
+    <path d="M840 664 880 640 932 716 884 748Z" fill="#001e9a"/>
+    <path d="M852 668 880 652 916 708 888 728Z" fill="#007cff"/>
+    <path d="M860 672 876 664 904 708 892 716Z" fill="#51dfff"/>
+    <path d="M876 700C892 688 912 684 924 696L984 788C1000 812 996 832 976 844 952 856 928 848 916 828L860 740C848 720 856 708 876 700Z" fill="url(#handleEdge)" stroke="#001891" stroke-width="4"/>
+    <path d="M876 704C892 692 908 692 920 704L976 792C988 812 984 828 968 836 948 844 932 836 920 820L868 736C860 720 864 712 876 704Z" fill="url(#handle)"/>
+    <path d="M872 708C884 696 900 692 912 700L924 716C908 708 896 708 884 720 876 728 876 736 880 748L864 724C860 716 864 712 872 708Z" fill="#00e5ff" opacity=".7"/>
+    <path d="M920 828C932 844 952 852 972 840 984 836 992 824 992 812 996 828 988 840 976 848 952 860 932 848 920 828Z" fill="#0000a9"/>
+  </g>
+
+  <g id="magnifier-rim">
+    <circle cx="772" cy="527" r="180" fill="#1e3b9c" stroke="#0039d3" stroke-width="4"/>
+    <circle cx="773" cy="525" r="174" fill="url(#rim)"/>
+    <circle cx="772" cy="528" r="154" fill="#7e9cec"/>
+    <path d="M620 528C620 444 688 376 772 376 848 376 912 432 924 504 904 436 844 388 772 388 692 388 628 452 628 528 628 588 660 636 704 660 656 640 620 588 620 528Z" fill="#fff"/>
+    <path d="M648 600C676 648 720 676 776 676 848 676 908 624 920 556 912 636 852 688 776 688 720 688 672 656 648 600Z" fill="#b2b9ff" opacity=".8"/>
+  </g>
+
+  <g id="magnifier-glass">
+    <circle cx="772" cy="528" r="140" fill="url(#glass)"/>
+    <g id="glass-reflections" clip-path="url(#lensClip)">
+      <path d="M632 488C660 420 716 392 780 400 820 404 852 420 876 448 836 424 796 424 764 436 712 452 672 496 660 556Z" fill="#008cf2" opacity=".8"/>
+      <path d="M672 472C700 436 732 428 764 436 780 440 784 456 780 476L696 572 664 600C652 548 652 504 672 472Z" fill="url(#glassShine)"/>
+      <path d="M712 572 780 508 876 600C860 636 828 660 796 668 756 668 728 648 708 624Z" fill="#00b9f5" opacity=".72"/>
+      <path d="M768 544 780 532 864 612 852 628Z" fill="#6cefff" opacity=".8"/>
+      <path d="M640 516C644 464 676 420 724 408 676 440 660 480 664 532 664 576 684 616 712 640 664 620 640 572 640 516Z" fill="#00d5ff" opacity=".32"/>
+    </g>
+    <circle cx="772" cy="528" r="140" fill="none" stroke="#002c8b" stroke-width="4"/>
+    <path d="M640 528C640 452 700 392 772 392 832 392 884 432 900 484 880 436 832 404 772 404 704 404 648 460 648 528 648 560 660 592 680 616 656 596 640 564 640 528Z" fill="#e6ffff" opacity=".85"/>
+  </g>
+</svg>
