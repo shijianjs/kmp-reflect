@@ -162,7 +162,7 @@ listOf("jvmTestCompileClasspath", "jvmTestRuntimeClasspath").forEach { configura
 // End-to-end suite
 //
 // Playwright's JUnit 5 integration plus Hutool's SimpleServer serving the bundled page. It reuses the
-// Chromium that `kotlinInstallPlaywrightBrowsers` installs for the Kotlin/JS browser tests, hence the
+// Chromium that `kotlinInstallPlaywrightChromium` installs for the Kotlin/JS browser tests, hence the
 // pinned Playwright version above. `jvmTest` is disabled to keep `build`/`check` browser-free; the
 // unit assertions live in `commonTest` and run per target through the usual test tasks.
 // ---------------------------------------------------------------------------------------------
@@ -173,7 +173,7 @@ tasks.register<Test>("e2eTest") {
     description = "Runs the Kotlin/JVM Playwright suite against the bundled demo page."
     useJUnitPlatform()
     dependsOn("jsBrowserDistribution")
-    dependsOn(":demo:kotlinInstallPlaywrightBrowsers")
+    dependsOn(":demo:kotlinInstallPlaywrightChromium")
 
     testClassesDirs = jvmE2eCompilation.output.classesDirs
     classpath = files(jvmE2eCompilation.output.allOutputs, jvmE2eCompilation.runtimeDependencyFiles)
