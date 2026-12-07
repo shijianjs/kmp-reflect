@@ -31,6 +31,7 @@ import web.dom.TagName
 import web.html.HTMLImageElement
 import web.html.HTMLElement
 import web.html.HtmlTagName
+import io.github.shijianjs.ktjs.dom.css.dsl.invoke
 
 /**
  * `<kmp-resources>`: the resources the processor read from `demo/data` at compile time.

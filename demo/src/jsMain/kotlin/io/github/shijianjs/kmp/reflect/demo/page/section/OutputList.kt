@@ -11,6 +11,7 @@ import web.cssom.number
 import web.cssom.px
 import web.html.HTMLElement
 import web.html.HtmlTagName
+import io.github.shijianjs.ktjs.dom.css.dsl.invoke
 
 /** The list's own class name; the item class is shared, so it stays in `theme/Classes.kt`. */
 private val OUTPUT_CLASS: ClassName = ClassName("output")
