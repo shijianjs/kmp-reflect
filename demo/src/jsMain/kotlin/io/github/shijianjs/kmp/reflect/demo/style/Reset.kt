@@ -4,6 +4,7 @@ import io.github.shijianjs.ktjs.dom.css.cssSheet
 import web.cssom.BoxSizing
 import web.cssom.CSSStyleSheet
 import web.cssom.Display
+import io.github.shijianjs.ktjs.dom.css.dsl.invoke
 
 /**
  * The one sheet every component adopts, before its own.
