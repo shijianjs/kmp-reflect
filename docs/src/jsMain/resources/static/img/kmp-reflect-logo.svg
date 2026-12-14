@@ -1,5 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 1024 1024" version="1.1" id="svg40" xmlns:svg="http://www.w3.org/2000/svg" role="img" aria-label="kmp-reflect logo">
-  <title>kmp-reflect logo</title>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="1024"
+   height="1024"
+   viewBox="0 0 1024 1024"
+   version="1.1"
+   id="svg40"
+   sodipodi:docname="kmp-reflect-logo.png_00001_.svg"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview40"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="false"
+     inkscape:zoom="1.1159029"
+     inkscape:cx="310.51089"
+     inkscape:cy="436.4179"
+     inkscape:window-width="1920"
+     inkscape:window-height="1010"
+     inkscape:window-x="1913"
+     inkscape:window-y="-6"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="upper-fold" />
   <defs
      id="defs24">
     <linearGradient
@@ -148,12 +178,12 @@
          stop-color="#5b7edc"
          id="stop19"
          offset="0"
-         stop-opacity="1" />
+         style="stop-color:#00a6f8;stop-opacity:1;" />
       <stop
          offset="1"
          stop-color="#8498e4"
          id="stop20"
-         stop-opacity="1" />
+         style="stop-color:#00a6f8;stop-opacity:1;" />
     </linearGradient>
     <linearGradient
        id="inner-brace-gradient"
@@ -192,14 +222,16 @@
        fill="url(#frame-gradient)"
        d="M 330.32674,237.72277 816,217 c 55,-5 99,33 99,84 v 347 c 0,50 -36,98 -81,143 -10,10 -20,15 -34,15 L 633,805 185.79227,764.7657 c -62,-2 -90.411887,-31.5211 -93.246375,-91.45411 L 88.961353,597.51932 C 88.143271,580.22163 91,543 115,519 Z"
        id="path25"
-       />
+       sodipodi:nodetypes="ccssscccsscc"
+       style="fill:url(#frame-gradient)" />
   </g>
   <g
      id="chart-panel">
     <path
        fill="url(#board-gradient)"
        d="M 336.39604,262.80198 815,242 c 41,-4 76,24 76,66 v 339 c 0,41 -28,80 -65,108 l -22,27 H 632 L 182.20773,769.14251 C 136.20773,768.14251 104,742 104,696 v -97 c 0,-34 12,-61 37,-85 z"
-       id="path26" />
+       id="path26"
+       sodipodi:nodetypes="ccssccccsscc" />
   </g>
   <g
      id="diagonal-chart-bands">
@@ -234,7 +266,8 @@
       <path
          fill="url(#lower-ribbon-gradient)"
          d="M 167.79208,643.93069 347.93069,475.79208 617,722 c 18,16 26,32 26,53 0,32 -25,57 -57,57 H 403 c -23,0 -41,-8 -57,-24 z"
-         id="path32" />
+         id="path32"
+         sodipodi:nodetypes="cccssscc" />
     </g>
     <path
        fill="url(#upper-ribbon-gradient)"
@@ -257,7 +290,8 @@
     <path
        fill="url(#inner-rim-gradient)"
        d="M 695.33663,576.80198 749.18812,516.0099 882.40594,630 C 858.40594,655 814,672 771,672 c -31,0 61.12871,11.81188 37.12871,-10.18812 z"
-       id="path35" />
+       id="path35"
+       sodipodi:nodetypes="cccscc" />
     <path
        fill="url(#rising-ribbon-gradient)"
        d="M687 639V589C687 577 691 568 699 559L796 463C808 450 819 443 835 443H849C860 451 869 461 876 471L719 625C711 633 707 642 706 651 699 647 693 643 687 639Z"
