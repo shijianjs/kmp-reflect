@@ -17,7 +17,7 @@ detekt = "2.0.0-alpha.8"
 maven-publish = "0.37.0"
 
 # KotlinPoet writes the processor's generated code.
-kotlinpoet = "2.4.0"
+kotlinpoet = "2.5.0"
 
 # JetBrains Kotlin/JS type wrappers.
 kotlin-wrappers = "2026.12.1"
