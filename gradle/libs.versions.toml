@@ -50,7 +50,7 @@ tika = "4.3.0"
 
 # The demo's Feign-style example. 3.6 covers JVM, JS, Wasm and mingwX64 for the client core and the
 # mock engine, so one version serves every target this repository builds.
-ktor = "3.6.2"
+ktor = "3.6.3"
 
 # Declared explicitly because the tests need `runTest`; Ktor already requires this same version.
 coroutines = "1.11.0"
