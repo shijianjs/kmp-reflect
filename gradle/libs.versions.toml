@@ -20,7 +20,7 @@ maven-publish = "0.37.0"
 kotlinpoet = "2.5.0"
 
 # JetBrains Kotlin/JS type wrappers.
-kotlin-wrappers = "2026.12.1"
+kotlin-wrappers = "2026.12.2"
 
 # Test stack: the browser suite plus the Playwright end-to-end demo suite, which runs on JUnit 5
 # against Hutool's static server.
