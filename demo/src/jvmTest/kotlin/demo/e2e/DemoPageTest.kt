@@ -35,6 +35,10 @@ class DemoPageTest {
         val personCell = page.locator("vaadin-grid-cell-content", Page.LocatorOptions().setHasText("demo.model.Person"))
         assertTrue(personCell.count() > 0, "Person is listed among the reflected classes")
 
+        val pageWidth = page.locator("reflect-classes-page").boundingBox()!!.width
+        val gridWidth = page.locator("reflect-classes-page vaadin-grid").boundingBox()!!.width
+        assertTrue(gridWidth > pageWidth * 0.8, "grid should fill the page row: grid=$gridWidth page=$pageWidth")
+
         personCell.first().click()
 
         val members = page.locator(".detail .member").allTextContents()

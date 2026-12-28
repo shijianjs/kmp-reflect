@@ -3,7 +3,6 @@ package io.github.shijianjs.kmp.reflect.demo.page.section.sections
 import io.github.shijianjs.ktjs.dom.css.cssSheet
 import io.github.shijianjs.ktjs.dom.css.dsl.invoke
 import io.github.shijianjs.ktjs.dom.element.createElement
-import io.github.shijianjs.ktjs.dom.element.invoke
 import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementAdapter
 import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementReferenceAdapter
 import io.github.shijianjs.ktjs.dom.webcomponent.attachStyledShadow
@@ -35,6 +34,7 @@ import web.cssom.LineStyle
 import web.cssom.Margin
 import web.cssom.Padding
 import web.cssom.integer
+import web.cssom.pct
 import web.cssom.px
 import web.events.addEventHandler
 import web.html.HTMLDivElement
@@ -60,17 +60,20 @@ internal class ClassBrowser : CustomElementAdapter() {
     private val classItems: Array<JsAny> =
         classesByName.keys.map { name -> name.unsafeCast<JsAny>() }.toTypedArray()
 
-    private val nameColumn: GridColumnElement = VaadinTagName.gridColumn {
+    private val nameColumn: GridColumnElement = VaadinTagName.gridColumn.createElement {
+        flexGrow = 3.0
         renderer = { root, _, model -> root.textContent = model.item?.unsafeCast<String>().orEmpty() }
     }
 
-    private val kindColumn: GridColumnElement = VaadinTagName.gridColumn {
+    private val kindColumn: GridColumnElement = VaadinTagName.gridColumn.createElement {
+        flexGrow = 0.8
         renderer = { root, _, model ->
             root.textContent = classOf(model.item)?.kind?.name?.lowercase().orEmpty()
         }
     }
 
-    private val membersColumn: GridColumnElement = VaadinTagName.gridColumn {
+    private val membersColumn: GridColumnElement = VaadinTagName.gridColumn.createElement {
+        flexGrow = 1.2
         renderer = { root, _, model ->
             val kmpClass = classOf(model.item)
             if (kmpClass != null) {
@@ -83,7 +86,8 @@ internal class ClassBrowser : CustomElementAdapter() {
         }
     }
 
-    private val annotationsColumn: GridColumnElement = VaadinTagName.gridColumn {
+    private val annotationsColumn: GridColumnElement = VaadinTagName.gridColumn.createElement {
+        flexGrow = 1.0
         renderer = { root, _, model ->
             val kmpClass = classOf(model.item)
             if (kmpClass != null) {
@@ -219,6 +223,17 @@ internal class ClassBrowser : CustomElementAdapter() {
          * `<vaadin-grid>` and keeps its Lumo appearance.
          */
         private val BROWSER_SHEET: CSSStyleSheet = cssSheet {
+            // The page body is a start-aligned vertical layout, so an auto-width host would shrink to
+            // the grid's minimum content width; the browser fills the row it sits in.
+            ":host" {
+                width = 100.pct
+            }
+
+            // `all-rows-visible` makes the grid a start-aligned flex item as well; keep it full width.
+            VaadinTagName.grid {
+                width = 100.pct
+            }
+
             CODE_CLASS {
                 fontFamily = FontFamily.monospace
             }
