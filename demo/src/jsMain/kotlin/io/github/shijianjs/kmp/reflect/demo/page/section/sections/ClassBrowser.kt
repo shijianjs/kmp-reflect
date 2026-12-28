@@ -1,16 +1,20 @@
 package io.github.shijianjs.kmp.reflect.demo.page.section.sections
 
-import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementReferenceAdapter
 import io.github.shijianjs.ktjs.dom.css.cssSheet
-import io.github.shijianjs.ktjs.dom.css.dsl.Pseudos
 import io.github.shijianjs.ktjs.dom.css.dsl.invoke
 import io.github.shijianjs.ktjs.dom.element.createElement
-import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementAdapter
-import io.github.shijianjs.ktjs.dom.webcomponent.attachStyledShadow
 import io.github.shijianjs.ktjs.dom.element.invoke
+import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementAdapter
+import io.github.shijianjs.ktjs.dom.webcomponent.CustomElementReferenceAdapter
+import io.github.shijianjs.ktjs.dom.webcomponent.attachStyledShadow
+import io.github.shijianjs.ktjs.vaadin.VaadinTagName
+import io.github.shijianjs.ktjs.vaadin.grid.GridColumnElement
+import io.github.shijianjs.ktjs.vaadin.grid.GridElement
+import io.github.shijianjs.ktjs.vaadin.grid.GridEvents
+import io.github.shijianjs.kmp.reflect.KmpClass
 import io.github.shijianjs.kmp.reflect.KmpClasses
-import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
 import io.github.shijianjs.kmp.reflect.demo.page.lang.PageTexts
+import io.github.shijianjs.kmp.reflect.demo.page.lang.Translation
 import io.github.shijianjs.kmp.reflect.demo.style.CODE_CLASS
 import io.github.shijianjs.kmp.reflect.demo.style.DETAIL_HINT_CLASS
 import io.github.shijianjs.kmp.reflect.demo.style.HINT_CLASS
@@ -21,57 +25,87 @@ import io.github.shijianjs.kmp.reflect.demo.style.mutedText
 import io.github.shijianjs.kmp.reflect.demo.style.okFill
 import io.github.shijianjs.kmp.reflect.demo.style.okText
 import io.github.shijianjs.kmp.reflect.demo.style.panel
-import io.github.shijianjs.kmp.reflect.demo.style.panelStrong
-import io.github.shijianjs.kmp.reflect.demo.style.selectedFill
+import kotlin.js.JsAny
+import kotlin.js.unsafeCast
 import web.cssom.Border
-import web.cssom.BorderCollapse
 import web.cssom.CSSStyleSheet
 import web.cssom.ClassName
-import web.cssom.Cursor
 import web.cssom.FontFamily
 import web.cssom.LineStyle
 import web.cssom.Margin
-import web.cssom.Overflow
 import web.cssom.Padding
-import web.cssom.TextAlign
-import web.cssom.VerticalAlign
 import web.cssom.integer
-import web.cssom.number
-import web.cssom.pct
 import web.cssom.px
-import web.dom.TagName
-import web.events.EventHandler
+import web.events.addEventHandler
 import web.html.HTMLDivElement
 import web.html.HTMLHeadingElement
-import web.html.HTMLTableElement
-import web.html.HTMLTableCellElement
-import web.html.HTMLTableRowElement
-import web.html.HTMLTableSectionElement
 import web.html.HTMLElement
 import web.html.HtmlTagName
 
-private val SELECTED_CLASS: ClassName = ClassName("is-selected")
-
 /**
- * `<kmp-classes>`: the class table and the member panel under it.
+ * `<kmp-classes>`: the class grid and the member panel under it.
  *
- * Rows are built once from the registered metadata; a click toggles the selected class, which repaints
- * two rows and the detail panel — nothing else is rebuilt, and switching languages only re-labels the
- * header and re-draws the detail. Rules live in this element's own sheet, adopted by its shadow root,
- * so they cannot reach any other component.
+ * The table is a `<vaadin-grid>`: headers, rows, selection highlight and Lumo theming come from the
+ * component. The grid holds the qualified names as items and looks the metadata up in each cell
+ * renderer, so a language switch only updates the column headers, clears the cell cache and redraws
+ * the detail panel — the items, and therefore the selected row, stay where they are.
  */
 internal class ClassBrowser : CustomElementAdapter() {
 
-    private val headRow: HTMLTableRowElement = HtmlTagName.tr.createElement()
+    private var translation: Translation = PageTexts.translations.current
 
-    private val rows = mutableListOf<ClassRow>()
+    private val classesByName: Map<String, KmpClass> =
+        KmpClasses.all().associateBy { kmpClass -> kmpClass.qualifiedName }
 
-    private val bodyRows: HTMLTableSectionElement = HtmlTagName.tbody.createElement()
+    private val classItems: Array<JsAny> =
+        classesByName.keys.map { name -> name.unsafeCast<JsAny>() }.toTypedArray()
 
-    private val table: HTMLTableElement = HtmlTagName.table.createElement {
-        classList.add(TABLE_CLASS)
-        appendChild(HtmlTagName.thead.createElement { appendChild(headRow) })
-        appendChild(bodyRows)
+    private val nameColumn: GridColumnElement = VaadinTagName.gridColumn {
+        renderer = { root, _, model -> root.textContent = model.item?.unsafeCast<String>().orEmpty() }
+    }
+
+    private val kindColumn: GridColumnElement = VaadinTagName.gridColumn {
+        renderer = { root, _, model ->
+            root.textContent = classOf(model.item)?.kind?.name?.lowercase().orEmpty()
+        }
+    }
+
+    private val membersColumn: GridColumnElement = VaadinTagName.gridColumn {
+        renderer = { root, _, model ->
+            val kmpClass = classOf(model.item)
+            if (kmpClass != null) {
+                root.textContent = translation.membersSummary(
+                    kmpClass.constructors.size,
+                    kmpClass.functions.size,
+                    kmpClass.properties.size,
+                )
+            }
+        }
+    }
+
+    private val annotationsColumn: GridColumnElement = VaadinTagName.gridColumn {
+        renderer = { root, _, model ->
+            val kmpClass = classOf(model.item)
+            if (kmpClass != null) {
+                root.textContent = kmpClass.annotations
+                    .joinToString { annotation -> annotation.type.simpleName }
+                    .ifEmpty { translation.noAnnotation }
+            }
+        }
+    }
+
+    private var selected: String? = null
+
+    private val grid: GridElement = VaadinTagName.grid.createElement {
+        allRowsVisible = true
+        appendChild(nameColumn)
+        appendChild(kindColumn)
+        appendChild(membersColumn)
+        appendChild(annotationsColumn)
+        items = classItems
+        addEventHandler(GridEvents.activeItemChanged) { event ->
+            select(event.detail.value?.unsafeCast<String>())
+        }
     }
 
     private val heading: HTMLHeadingElement = HtmlTagName.h3.createElement {
@@ -86,71 +120,42 @@ internal class ClassBrowser : CustomElementAdapter() {
         appendChild(detailBody)
     }
 
-    private var translation: Translation = PageTexts.translations.current
-
-    private var selected: String? = null
-
     init {
         val shadow = attachStyledShadow(RESET, BROWSER_SHEET)
-
-        KmpClasses.all().forEach { kmpClass ->
-            val members = cell()
-            val annotations = cell()
-            val row = HtmlTagName.tr.createElement {
-                classList.add(ROW_CLASS)
-                appendChild(cell(kmpClass.qualifiedName, monospace = true))
-                appendChild(cell(kmpClass.kind.name.lowercase()))
-                appendChild(members)
-                appendChild(annotations)
-                onclick = EventHandler { toggleSelection(kmpClass.qualifiedName) }
-            }
-            rows += ClassRow(kmpClass, row, members, annotations)
-            bodyRows.appendChild(row)
-        }
-
-        shadow.appendChild(table)
+        shadow.appendChild(grid)
         shadow.appendChild(detailPanel)
         PageTexts.translations.bind(this) { applyCopy(it) }
     }
 
-    /** Heading, hint, column labels and the language-dependent cell text. */
+    /** Column labels and the detail panel's copy; the grid re-renders its cells on the next pass. */
     private fun applyCopy(translation: Translation) {
         this.translation = translation
-        headRow.replaceChildren(
-            headerCell(translation.columnName),
-            headerCell(translation.columnKind),
-            headerCell(translation.columnMembers),
-            headerCell(translation.columnAnnotations),
-        )
-        rows.forEach { row ->
-            row.membersCell.textContent = translation.membersSummary(
-                row.kmpClass.constructors.size,
-                row.kmpClass.functions.size,
-                row.kmpClass.properties.size,
-            )
-            row.annotationsCell.textContent = row.kmpClass.annotations
-                .joinToString { annotation -> annotation.type.simpleName }
-                .ifEmpty { translation.noAnnotation }
-        }
+        nameColumn.header = translation.columnName
+        kindColumn.header = translation.columnKind
+        membersColumn.header = translation.columnMembers
+        annotationsColumn.header = translation.columnAnnotations
+        grid.clearCache()
         rebuildDetail()
     }
 
-    private fun toggleSelection(qualifiedName: String) {
-        selected = if (selected == qualifiedName) null else qualifiedName
-        rows.forEach { row ->
-            if (row.kmpClass.qualifiedName == selected) {
-                row.rowElement.classList.add(SELECTED_CLASS)
+    private fun classOf(item: JsAny?): KmpClass? =
+        item?.let { name -> classesByName[name.unsafeCast<String>()] }
+
+    private fun select(qualifiedName: String?) {
+        selected = qualifiedName
+        grid.selectedItems =
+            if (qualifiedName == null) {
+                emptyArray()
             } else {
-                row.rowElement.classList.remove(SELECTED_CLASS)
+                arrayOf(qualifiedName.unsafeCast<JsAny>())
             }
-        }
         rebuildDetail()
     }
 
     /** Local collection rebuild: the panel is one node, and the selection is what changes it. */
     private fun rebuildDetail() {
         heading.textContent = translation.detailHeading
-        val kmpClass = selected?.let { name -> KmpClasses.byNameOrNull(name) }
+        val kmpClass = selected?.let { name -> classesByName[name] }
         if (kmpClass == null) {
             detailBody.replaceChildren(
                 HtmlTagName.p.createElement {
@@ -207,70 +212,16 @@ internal class ClassBrowser : CustomElementAdapter() {
             )
         }
 
-    private fun headerCell(label: String): HTMLTableCellElement =
-        HtmlTagName.th.createElement {
-            classList.add(CELL_CLASS)
-            classList.add(HEAD_CELL_CLASS)
-            textContent = label
-        }
-
-    private fun cell(value: String = "", monospace: Boolean = false): HTMLTableCellElement =
-        HtmlTagName.td.createElement {
-            classList.add(CELL_CLASS)
-            if (monospace) {
-                classList.add(CODE_CLASS)
-            }
-            textContent = value
-        }
-
     companion object : CustomElementReferenceAdapter<ClassBrowser>(ClassBrowser::class.js, "kmp-classes") {
 
         /**
-         * The browser's own rules: one rule per node kind, so the table costs four rules whether it
-         * holds nine classes or ninety.
-         *
-         * `.row.is-selected` is the one compound selector in the page: CSS has no typed way to join
-         * two `ClassName`s, so it is spelled once here, next to the two tokens it is made of. It comes
-         * after `.row:hover` so a selected row keeps its fill while the pointer is over it.
+         * The browser's own rules for the detail panel and its member lines; the table itself is a
+         * `<vaadin-grid>` and keeps its Lumo appearance.
          */
         private val BROWSER_SHEET: CSSStyleSheet = cssSheet {
-            TABLE_CLASS {
-                width = 100.pct
-                borderCollapse = BorderCollapse.collapse
-                backgroundColor = panel
-                border = Border(1.px, LineStyle.solid, hairline)
-                borderRadius = 10.px
-                overflow = Overflow.hidden
-                fontSize = 13.px
-            }
-
-            CELL_CLASS {
-                textAlign = TextAlign.left
-                verticalAlign = VerticalAlign.top
-                padding = Padding(9.px, 12.px)
-                borderBottomWidth = 1.px
-                borderBottomStyle = LineStyle.solid
-                borderBottomColor = hairline
-                lineHeight = number(1.5)
-            }
-
-            HEAD_CELL_CLASS {
-                backgroundColor = panelStrong
-                color = mutedText
-                fontWeight = integer(600)
-            }
-
             CODE_CLASS {
                 fontFamily = FontFamily.monospace
             }
-
-            ROW_CLASS {
-                cursor = Cursor.pointer
-
-                Pseudos.hover { backgroundColor = panelStrong }
-            }
-
-            ".row.is-selected" { backgroundColor = selectedFill }
 
             DETAIL_CLASS {
                 marginTop = 14.px
@@ -314,16 +265,12 @@ internal class ClassBrowser : CustomElementAdapter() {
                 color = mutedText
             }
         }
+
         /**
-         * The browser's own class names: the table, its cells, the selectable row and the member panel are
-         * selected only in this file. `CODE_CLASS`, `HINT_CLASS` and `DETAIL_HINT_CLASS` are shared with the
-         * resources section and the section shell, so they stay in `theme/Classes.kt`.
+         * The browser's own class names: the member panel and its lines are selected only in this
+         * file. `CODE_CLASS`, `HINT_CLASS` and `DETAIL_HINT_CLASS` are shared with the resources
+         * section and the section shell, so they stay in `theme/Classes.kt`.
          */
-        private val TABLE_CLASS: ClassName = ClassName("class-table")
-        private val CELL_CLASS: ClassName = ClassName("cell")
-        private val HEAD_CELL_CLASS: ClassName = ClassName("cell-head")
-        /** A selectable table row; [SELECTED_CLASS] is toggled by this element as rows are picked. */
-        private val ROW_CLASS: ClassName = ClassName("row")
         private val DETAIL_CLASS: ClassName = ClassName("detail")
         private val DETAIL_HEADING_CLASS: ClassName = ClassName("detail-heading")
         private val MEMBER_CLASS: ClassName = ClassName("member")
@@ -333,4 +280,3 @@ internal class ClassBrowser : CustomElementAdapter() {
         private val BADGE_MUTED_CLASS: ClassName = ClassName("badge-muted")
     }
 }
-

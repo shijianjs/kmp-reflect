@@ -73,8 +73,11 @@ kotlin {
         // emits `function X() { HTMLElement.call(this) }`, and a DOM constructor may only be invoked
         // with `new` — the browser throws "Please use the 'new' operator" and the tag never upgrades.
         // ES2020 is the first target that can express a class, so the demo's elements need it.
+        // `kotlin.js.unsafeCast` is the typed stand-in for the plain JS values Vaadin's grid API
+        // exchanges (`items`, event payloads), and the compiler still marks it experimental.
         compilerOptions {
             target = "es2020"
+            optIn.add("kotlin.js.ExperimentalWasmJsInterop")
         }
 
         // The demo is a standalone page, so the JS target needs an executable webpack bundle.

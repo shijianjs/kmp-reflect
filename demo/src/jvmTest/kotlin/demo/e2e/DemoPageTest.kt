@@ -24,6 +24,7 @@ class DemoPageTest {
         assertTrue(page.title().contains("kmp-reflect"), "title: ${page.title()}")
         assertTrue(page.locator("#demo img.layout__logo").isVisible(), "the shell serves the project logo")
         assertEquals("Reflected classes", page.locator("#demo reflect-classes-page h1").first().textContent())
+        assertEquals(1, page.locator("reflect-classes-page vaadin-grid").count())
         assertEquals(8, page.locator("#demo vaadin-side-nav-item[data-route]").count())
     }
 
@@ -31,10 +32,10 @@ class DemoPageTest {
     fun `reflected classes are listed and selectable`(page: Page) {
         openPage(page)
 
-        val personRow = page.locator("tr.row", Page.LocatorOptions().setHasText("demo.model.Person"))
-        assertTrue(personRow.count() > 0, "Person is listed among the reflected classes")
+        val personCell = page.locator("vaadin-grid-cell-content", Page.LocatorOptions().setHasText("demo.model.Person"))
+        assertTrue(personCell.count() > 0, "Person is listed among the reflected classes")
 
-        page.locator("tr.row", Page.LocatorOptions().setHasText("Person")).first().click()
+        personCell.first().click()
 
         val members = page.locator(".detail .member").allTextContents()
         assertTrue(members.any { it.contains("fun greet(") }, "members: $members")
@@ -76,8 +77,11 @@ class DemoPageTest {
         switchLanguage(page, "zh-Hans")
 
         assertEquals("已反射的类", page.locator("#demo reflect-classes-page h1").first().textContent())
-        // The class browser is data, not copy: the table is still there after the switch.
-        assertTrue(page.locator("tr.row").count() > 0)
+        // The class browser is data, not copy: the grid still lists the classes after the switch.
+        val personCell = page.locator("vaadin-grid-cell-content", Page.LocatorOptions().setHasText("demo.model.Person"))
+        personCell.first().waitFor()
+        assertTrue(personCell.count() > 0)
+        assertTrue(page.locator("vaadin-grid-cell-content", Page.LocatorOptions().setHasText("Person")).count() > 0)
     }
 
     @Test
