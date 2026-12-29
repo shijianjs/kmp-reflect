@@ -34,8 +34,10 @@ import web.cssom.LineStyle
 import web.cssom.Margin
 import web.cssom.Padding
 import web.cssom.integer
+import web.cssom.monospace
 import web.cssom.pct
 import web.cssom.px
+import web.cssom.solid
 import web.events.addEventHandler
 import web.html.HTMLDivElement
 import web.html.HTMLHeadingElement

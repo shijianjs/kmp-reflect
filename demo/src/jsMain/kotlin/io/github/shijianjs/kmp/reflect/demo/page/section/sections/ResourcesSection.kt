@@ -25,8 +25,11 @@ import web.cssom.Cursor
 import web.cssom.Display
 import web.cssom.LineStyle
 import web.cssom.Margin
+import web.cssom.block
+import web.cssom.default
 import web.cssom.number
 import web.cssom.px
+import web.cssom.solid
 import web.dom.TagName
 import web.html.HTMLImageElement
 import web.html.HTMLElement

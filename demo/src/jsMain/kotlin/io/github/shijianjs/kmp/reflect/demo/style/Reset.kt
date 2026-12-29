@@ -5,6 +5,8 @@ import web.cssom.BoxSizing
 import web.cssom.CSSStyleSheet
 import web.cssom.Display
 import io.github.shijianjs.ktjs.dom.css.dsl.invoke
+import web.cssom.block
+import web.cssom.borderBox
 
 /**
  * The one sheet every component adopts, before its own.
