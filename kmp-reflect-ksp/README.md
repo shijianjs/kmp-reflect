@@ -33,7 +33,7 @@ Works for every backend KSP can generate into: JVM, Kotlin/JS, Kotlin/Wasm and K
 
 Supported options: `kmp.reflect.registry`, `kmp.reflect.module`, `kmp.reflect.resources`,
 `kmp.reflect.visibility`. See
-[Getting started](https://shijianjs.github.io/kmp-reflect/guide/getting-started).
+[Getting started](https://shijianjs.github.io/kmp-reflect/user-guide/getting-started).
 
 Layout: [`KmpReflectProcessor`](src/main/kotlin/io/github/shijianjs/kmp/reflect/ksp/KmpReflectProcessor.kt)
 collects declarations, [`SymbolConverter`](src/main/kotlin/io/github/shijianjs/kmp/reflect/ksp/SymbolConverter.kt)

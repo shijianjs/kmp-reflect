@@ -26,7 +26,7 @@ jobs:
   # The library claims "every backend KSP can generate into", so the point of CI is to build on the
   # host of each backend rather than trust one runner: Linux links linuxX64, macOS links macosArm64,
   # Windows links mingwX64. Each job runs the metadata assertions on its own native target plus
-  # JVM/JS/Wasm, which is exactly what `docs/guide/platforms.md` promises. Browser tests are left to
+  # JVM/JS/Wasm, which is exactly what `docs/user-guide/platforms.md` promises. Browser tests are left to
   # the `browser-and-site` job, where Chromium is set up once.
   verify:
     name: Verify on ${{ matrix.host }}

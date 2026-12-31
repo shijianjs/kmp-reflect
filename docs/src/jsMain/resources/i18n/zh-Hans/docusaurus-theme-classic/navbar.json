@@ -7,9 +7,13 @@
     "message": "kmp-reflect logo",
     "description": "The logo alt text"
   },
-  "item.label.Docs": {
-    "message": "文档",
-    "description": "Navbar item with label Docs"
+  "item.label.User guide": {
+    "message": "用户指南",
+    "description": "Navbar item with label User guide"
+  },
+  "item.label.Development": {
+    "message": "开发文档",
+    "description": "Navbar item with label Development"
   },
   "item.label.Demo": {
     "message": "Demo",

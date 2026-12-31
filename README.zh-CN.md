@@ -58,7 +58,7 @@ kmpReflect {
 
 给类加 `@KmpReflect` 注解（或让它实现 `KmpReflectable`），注册一次生成的模块对象，之后就能按名字、
 按 `KClass` 或按 reified 类型查找。详见
-[开始使用](https://shijianjs.github.io/kmp-reflect/zh-Hans/guide/getting-started)。
+[开始使用](https://shijianjs.github.io/kmp-reflect/zh-Hans/user-guide/getting-started)。
 
 ## 能力
 

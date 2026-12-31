@@ -34,7 +34,7 @@ the inherited members too, re-typed with the arguments the sub-interface supplie
 ```
 
 A generic interface cannot be proxied itself; extend it with concrete arguments and proxy the
-sub-interface. `docs/guide/limitations/proxy` lists every refusal with its reason.
+sub-interface. `docs/user-guide/limitations/proxy` lists every refusal with its reason.
 
 When a condition fails, no proxy class is written, `KmpClass.isProxyable` is `false`, `newProxy` throws
 `KmpReflectException`, and the processor prints a warning naming the reason.

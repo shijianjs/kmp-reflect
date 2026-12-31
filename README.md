@@ -59,7 +59,7 @@ kmpReflect {
 
 Annotate a class with `@KmpReflect` (or make it implement `KmpReflectable`), register the generated
 module object once, then look classes up by name, by `KClass` or with a reified type. See
-[Getting started](https://shijianjs.github.io/kmp-reflect/guide/getting-started).
+[Getting started](https://shijianjs.github.io/kmp-reflect/user-guide/getting-started).
 
 ## Features
 

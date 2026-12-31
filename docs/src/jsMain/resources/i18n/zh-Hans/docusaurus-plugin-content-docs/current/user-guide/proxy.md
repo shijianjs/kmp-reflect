@@ -33,7 +33,7 @@ JVM 的 `Proxy.newProxyInstance` 在别的目标上不存在。这里的做法�
 ```
 
 泛型接口自身无法代理：用具体实参扩展它，再代理子接口。每一条拒绝的理由见
-`docs/guide/limitations/proxy`。
+`docs/user-guide/limitations/proxy`。
 
 任一条件不满足就不会生成代理类、`KmpClass.isProxyable` 为 `false`、`newProxy` 抛出
 `KmpReflectException`，同时处理器会打印一条说明原因的警告。
