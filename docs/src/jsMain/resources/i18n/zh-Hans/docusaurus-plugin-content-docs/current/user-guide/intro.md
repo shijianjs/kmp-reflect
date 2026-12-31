@@ -1,5 +1,7 @@
 ---
+
 title: 简介
+slug: /intro
 description: 用 KSP 在编译期为 Kotlin Multiplatform 生成接近 JVM 的反射能力。
 ---
 
